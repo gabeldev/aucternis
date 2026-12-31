@@ -62,3 +62,18 @@ underlying evidence independently, retain the local intake summary and
 use its exact corpus fingerprint in the notebook. The release reviewers must
 also confirm enough independent examples for the intended pilot and configure
 the sealed evaluation access before opening a GPU session.
+
+## Export the Colab bundle
+
+After validation, run the same command with `--colab-bundle private/colab-bundle`.
+Copy that directory to `MyDrive/Aucternis/colab-bundle`. It holds train and
+validation records, the corresponding manifest entries, and an aggregate
+receipt. The manifest's source and evidence URLs are replaced by a link to this
+protocol. Retain the original manifest, rights obligations, reviewer ledger,
+and test records locally. Follow the underlying license terms for cloud copies
+and keep required attributions in the approved private storage.
+
+Set the notebook's `EXPECTED_FINGERPRINT` to the original corpus fingerprint.
+CPU preflight then checks that pinned value, the receipt, and the exported
+bundle fingerprint. The receipt records a local audit and is unsigned. Use a
+bundle from the designated reviewer and keep it private.
