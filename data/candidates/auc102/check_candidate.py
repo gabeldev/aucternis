@@ -18,8 +18,8 @@ def require(condition: bool, message: str) -> None:
 
 def main() -> None:
     root = Path(__file__).resolve().parent
-    manifest = Manifest.model_validate_json((root / "candidate-manifest.json").read_text())
-    allocation = json.loads((root / "candidate-allocation.json").read_text())
+    manifest = Manifest.model_validate_json((root / "candidate-manifest.json").read_bytes())
+    allocation = json.loads((root / "candidate-allocation.json").read_bytes())
     works = allocation["works"]
     require(allocation["status"] == "CANDIDATE_ONLY", "unexpected allocation status")
     require(

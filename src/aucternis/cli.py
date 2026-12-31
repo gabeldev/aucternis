@@ -8,6 +8,7 @@ from pathlib import Path
 from .benchmark import evaluate
 from .corpus import load_corpus
 from .editing import Edit, LocalEditor
+from .review import export_packets
 
 
 def positive(value: str) -> int:
@@ -22,7 +23,8 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     audit = commands.add_parser("audit", help="validate a corpus and check split isolation")
     bench = commands.add_parser("bench", help="evaluate a frozen split")
-    for command in (audit, bench):
+    review = commands.add_parser("blind-review", help="export blinded benchmark packets")
+    for command in (audit, bench, review):
         command.add_argument("--manifest", required=True, type=Path)
         command.add_argument("--records", required=True, type=Path)
     bench.add_argument("--split", choices=["train", "validation", "test"], default="test")
@@ -34,11 +36,22 @@ def main() -> int:
     bench.add_argument("--max-tokens", type=positive, default=192)
     bench.add_argument("--timeout", type=positive, default=180)
     bench.add_argument("--output", required=True, type=Path)
+    review.add_argument("--report", required=True, action="append", type=Path)
+    review.add_argument("--split", choices=["train", "validation", "test"], default="test")
+    review.add_argument("--reviewers", type=positive, default=2)
+    review.add_argument("--seed", type=int, default=42)
+    review.add_argument("--output", required=True, type=Path, help="new private output directory")
     args = parser.parse_args()
     try:
         corpus = load_corpus(args.manifest, args.records)
         if args.command == "audit":
             print(json.dumps(corpus.statistics(), indent=2))
+            return 0
+        if args.command == "blind-review":
+            count = export_packets(
+                corpus, args.split, args.report, args.output, args.reviewers, args.seed
+            )
+            print(f"Wrote {args.reviewers} packets with {count} candidates each.")
             return 0
         metadata = {"editor": "identity"}
         editor = Edit
