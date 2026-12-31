@@ -28,3 +28,7 @@ training, prepare a new sealed, rights-reviewed PT/EN split, recruit two
 independent qualified reviewers per language and calibrate on disjoint cases.
 The historical Qwen3-8B sample is development evidence only. No GPU or
 new generation was used for this task.
+
+The `aucternis blind-review` exporter can prepare and validate a reviewer
+packet from recorded runs. See [the protocol](docs/benchmark.md) for its
+smoke command and coordinator key handling.

@@ -19,7 +19,8 @@ Colab Pro access was confirmed. GPU availability and compute units for the
 pilot remain to be checked at launch. Dotti received the repository and the
 owner authorized the corpus provenance and editorial rubric tasks without GPU.
 
-The proposed bilingual editorial rubric is ready for review: six anchored
+The bilingual editorial rubric and packet exporter support six anchored
 ordinal dimensions, independent blinded raters, critical-error adjudication,
-and a blank annotation template. Historical Qwen3-8B comparisons remain
-exploratory machine diagnostics, not human quality results.
+and an annotation template. The public smoke workflow produced two packets
+with eight candidates each. Human ratings are pending. Historical Qwen3-8B
+comparisons remain exploratory machine diagnostics.
