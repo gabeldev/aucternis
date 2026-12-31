@@ -61,3 +61,9 @@ Historical works are human reference candidates and preserve voice / identity co
 Offline command (from Aucternis checkout): `PYTHONPATH=src python data/candidates/auc102/check_candidate.py`. Executed with actual repository source and installed Pydantic. Result: PASS for manifest schema, all-gates-false, group allocation and explicit unreviewed-source sentinel rejection. Four unique source/work/author groups, one source per language per internal split, two gated independent-family external test revision candidates. Real corpus audit on actual examples remains intentionally blocked because no data release was authorized and no source is yet cleared. No GPU, external detector submission, or publishing of source texts.
 
 **Recommendation:** AUC-102 provenance review and candidate allocation are complete, but the acceptance requirement for an admitted independent bilingual human-edited corpus has not been met. Keep AUC-105 data dependency blocked. Commit this report/metadata/check only; never copy the separate private holdout locator folder to a public repository.
+
+## Follow-up intake
+
+See [individual-pair intake evidence](followup/INTAKE_STATUS.md) for the stricter
+source-family holdout rule, per-pair scope protocol, and measured EN/PT-BR
+candidate screening. The manifest remains deliberately unapproved.

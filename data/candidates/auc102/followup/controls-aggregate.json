@@ -1,0 +1,32 @@
+{
+  "status": "NOT ADMITTED",
+  "pinned_sources_verified": 4,
+  "historical_keep_controls_provisionally_eligible_private_us_br": 3,
+  "candidate_counts_by_language": {
+    "en-US-historical": 1,
+    "pt-PT-historical": 2
+  },
+  "allocated_records": 0,
+  "locale_note": "historical EN-US and PT-PT; not modern pt-BR or independent human revisions",
+  "source_edition_blocked": 1,
+  "legacy_identity_rows_blocked": 116,
+  "legacy_unique_author_work_source_triplets": 61,
+  "sealed_revision_events_rejected_training_colab": 2,
+  "genuine_human_pairs_approved": 0,
+  "training_rows_admitted": 0,
+  "colab_rows_uploaded": 0,
+  "public_text_rows": 0,
+  "legacy_normalized_exact_or_substring_gt100_hits_for_three_candidates": 0,
+  "legacy_artifacts_screened": {
+    "v5_primary": 2308,
+    "en_passages": 18125,
+    "pt_passages": 15277,
+    "v4_pairs": 3687
+  },
+  "limitations": [
+    "exact/substrings only; near-duplicate and base-model independence not established",
+    "scope and frozen corpus audit still required; ALL PG work/edition groups must be assigned together under source-family disjointness",
+    "Colab runtime country/permissions unverified",
+    "do not train on validation records or sealed holdout"
+  ]
+}

@@ -18,6 +18,13 @@ stay sealed; no new GPU work or changes to previous checkpoints.
 Use the [pilot intake protocol](docs/pilot-intake.md) to validate the private
 review ledger against the corpus before launching AUC-105.
 
+The [individual-pair follow-up](data/candidates/auc102/followup/INTAKE_STATUS.md)
+contains aggregate findings, a scope/rights protocol and a blank review ledger.
+A private owner-review English candidate bundle is available for authorized
+coordination only; not a frozen training release. No new GPU launch, Colab
+transfer or corpus publication; obtain rights-cleared PT-BR pairs and disjoint
+author/editor/document/source-family components in both languages first.
+
 The identity and 9B smoke results are in results/smoke-1. Use the commands in
 docs/reproduce.md to repeat them. To unblock the 12-step training pilot, obtain
 a rights-reviewed human-reference data release and confirm available Colab GPU
