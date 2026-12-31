@@ -9,7 +9,10 @@ AUC-102 source inventory and candidate allocation have been prepared without
 training. The public artifact is metadata only: four historical works and
 two sealed historical revision-event candidates, zero admitted records.
 Human-edit provenance, rights, privacy and PT-BR coverage remain open gates.
-AUC-105 stays blocked.
+AUC-105 stays blocked. The rights intake follow-up verified three genuine
+historical English author revisions within one source family, but zero
+PT-BR revisions are fully cleared, three provisional controls remain
+unassigned, and no final bilingual corpus is approved.
 
 Local verification identified Python 3.11, 15.8 GiB installed RAM, and an NVIDIA
 RTX 3050 Laptop GPU with 6 GiB VRAM. GitHub write access and public Hugging Face

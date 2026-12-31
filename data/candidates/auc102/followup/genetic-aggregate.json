@@ -1,0 +1,27 @@
+{
+  "status": "gated metadata only",
+  "sources": [
+    {
+      "work": "Memorial de Aires",
+      "year": 1908,
+      "source_sha256": "2880599136ca579602b44e2026c5eb9a3004d78cbd0b428df49aafd10025612d",
+      "marked_stricken_spans": 2163,
+      "adjacent_replacement_candidates": 122,
+      "bounded_locator_rows": 8,
+      "unique_folios": 8,
+      "all_approval_flags_false": true
+    },
+    {
+      "work": "Esaú e Jacó",
+      "year": 1904,
+      "source_sha256": "3d7fef512b547c7a179b1d80f398bf39247a970750d9a5fe3fa366d91a068f6c",
+      "marked_stricken_spans": 4495,
+      "adjacent_replacement_candidates": 252,
+      "bounded_locator_rows": 8,
+      "unique_folios": 8,
+      "all_approval_flags_false": true
+    }
+  ],
+  "total_candidate_locators": 16,
+  "actual_approved_pairs": 0
+}
