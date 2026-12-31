@@ -16,7 +16,8 @@ before constructing any training release. Private candidate test locators
 stay sealed; no new GPU work or changes to previous checkpoints.
 
 Use the [pilot intake protocol](docs/pilot-intake.md) to validate the private
-review ledger against the corpus before launching AUC-105.
+review ledger against the corpus and export just the train/validation bundle
+for Colab before launching AUC-105.
 
 The [individual-pair follow-up](data/candidates/auc102/followup/INTAKE_STATUS.md)
 contains aggregate findings, a scope/rights protocol and a blank review ledger.

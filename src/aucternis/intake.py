@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from .corpus import Corpus, NonEmpty, Split
+from .corpus import Corpus, NonEmpty, Split, json_line, load_corpus
 
 Fingerprint = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 
@@ -35,6 +35,57 @@ class ReviewLedger(BaseModel):
     schema_version: Literal[1]
     corpus_fingerprint: Fingerprint
     pairs: dict[NonEmpty, PairReview]
+
+
+class BundleReceipt(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    schema_version: Literal[1]
+    original_corpus_fingerprint: Fingerprint
+    ledger_fingerprint: Fingerprint
+    colab_corpus_fingerprint: Fingerprint
+
+
+def export_colab_bundle(corpus: Corpus, intake: dict, output: Path) -> BundleReceipt:
+    records = [record for record in corpus.records if record.split != "test"]
+    source_ids = {record.source_id for record in records}
+    manifest = corpus.manifest.model_dump(mode="json")
+    evidence = "https://github.com/gabeldev/aucternis/blob/main/docs/pilot-intake.md"
+    manifest["sources"] = {
+        key: {**source, "url": evidence, "rights_evidence": evidence}
+        for key, source in manifest["sources"].items()
+        if key in source_ids
+    }
+    output.mkdir(parents=True, exist_ok=False)
+    manifest_path = output / "manifest.json"
+    records_path = output / "records.jsonl"
+    manifest_path.write_bytes((json_line(manifest) + "\n").encode())
+    records_path.write_bytes("".join(
+        json_line(record.model_dump(mode="json")) + "\n" for record in records
+    ).encode())
+    bundle = load_corpus(manifest_path, records_path)
+    receipt = BundleReceipt(
+        schema_version=1,
+        original_corpus_fingerprint=corpus.fingerprint,
+        ledger_fingerprint=intake["ledger_fingerprint"],
+        colab_corpus_fingerprint=bundle.fingerprint,
+    )
+    (output / "intake-receipt.json").write_text(receipt.model_dump_json(indent=2) + "\n", "utf-8")
+    return receipt
+
+
+def verify_colab_bundle(corpus: Corpus, original: str, path: Path) -> BundleReceipt:
+    try:
+        receipt = BundleReceipt.model_validate_json(path.read_bytes())
+    except ValidationError:
+        raise ValueError("Colab intake receipt does not match schema v1") from None
+    if receipt.original_corpus_fingerprint != original:
+        raise ValueError("Colab receipt does not match the original frozen corpus")
+    if receipt.colab_corpus_fingerprint != corpus.fingerprint:
+        raise ValueError("Colab bundle does not match the intake receipt")
+    if any(record.split == "test" for record in corpus.records):
+        raise ValueError("Colab training bundles must exclude sealed test records")
+    return receipt
 
 
 def check_pilot(corpus: Corpus, ledger_path: Path) -> dict:
