@@ -10,6 +10,7 @@ from pathlib import Path
 from .cli import positive
 from .corpus import Corpus, Record, load_corpus
 from .editing import messages
+from .intake import verify_colab_bundle
 
 
 def last_complete_checkpoint(output: Path) -> Path | None:
@@ -21,7 +22,7 @@ def last_complete_checkpoint(output: Path) -> Path | None:
     return max(completed)[1] if completed else None
 
 
-def training_rows(corpus: Corpus) -> tuple[list[dict], list[dict]]:
+def training_rows(corpus: Corpus, *, require_test: bool = True) -> tuple[list[dict], list[dict]]:
     splits: dict[str, list[dict]] = {"train": [], "validation": []}
     for record in corpus.records:
         if record.split not in splits:
@@ -30,10 +31,12 @@ def training_rows(corpus: Corpus) -> tuple[list[dict], list[dict]]:
         if not source.research_training_approved or record.reference_provenance != "human":
             raise ValueError(f"{record.id}: training and validation require approved human targets")
         splits[record.split].append(to_example(record))
-    if any(not rows for rows in splits.values()) or not any(
+    if any(not rows for rows in splits.values()):
+        raise ValueError("training requires nonempty train and validation splits")
+    if require_test and not any(
         record.split == "test" for record in corpus.records
     ):
-        raise ValueError("training requires nonempty train, validation and sealed test splits")
+        raise ValueError("training requires a sealed test split or a verified Colab bundle")
     return splits["train"], splits["validation"]
 
 
@@ -47,14 +50,19 @@ def to_example(record: Record) -> dict:
 
 def run(args: argparse.Namespace) -> None:
     corpus = load_corpus(args.manifest, args.records)
-    if corpus.fingerprint != args.fingerprint:
+    receipt = None
+    if args.intake_receipt:
+        receipt = verify_colab_bundle(corpus, args.fingerprint, args.intake_receipt)
+    elif corpus.fingerprint != args.fingerprint:
         raise ValueError("corpus fingerprint differs from the frozen input")
     if re.fullmatch(r"[0-9a-f]{40}", args.revision) is None:
         raise ValueError("--revision must be a full Hugging Face commit SHA")
     if args.code_revision and re.fullmatch(r"[0-9a-f]{40}", args.code_revision) is None:
         raise ValueError("--code-revision must be a full project commit SHA")
-    train, validation = training_rows(corpus)
+    train, validation = training_rows(corpus, require_test=receipt is None)
     stats = {"training": len(train), "validation": len(validation), **corpus.statistics()}
+    if receipt:
+        stats["original_corpus_fingerprint"] = receipt.original_corpus_fingerprint
     print(json.dumps(stats))
     if args.preflight:
         return
@@ -104,6 +112,8 @@ def run(args: argparse.Namespace) -> None:
             )
         },
     }
+    if receipt:
+        run_record["intake_receipt"] = receipt.model_dump()
     metadata = args.output / "run.json"
     checkpoint = None
     if args.resume:
@@ -212,6 +222,7 @@ def main() -> int:
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--records", required=True, type=Path)
     parser.add_argument("--fingerprint", required=True)
+    parser.add_argument("--intake-receipt", type=Path)
     parser.add_argument("--model", required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--code-revision")

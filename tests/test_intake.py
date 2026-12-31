@@ -1,10 +1,12 @@
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 from aucternis.corpus import Corpus, load_corpus
-from aucternis.intake import check_pilot
+from aucternis.intake import check_pilot, export_colab_bundle, verify_colab_bundle
 
 FIXTURES = Path(__file__).resolve().parents[1] / "data" / "smoke"
 
@@ -18,6 +20,9 @@ def reviewed():
                 "id": f"{split}-{lang}",
                 "language": lang,
                 "reference_provenance": "human",
+                "original": f"{split}/{lang} old",
+                "reference": f"{split}/{lang} new",
+                "anchors": [],
             },
         )
         for split in ("train", "validation", "test")
@@ -91,3 +96,40 @@ def test_intake_rejects_ledger_from_another_release(reviewed, tmp_path):
     path.write_text(json.dumps(ledger), encoding="utf-8")
     with pytest.raises(ValueError, match="frozen corpus fingerprint"):
         check_pilot(corpus, path)
+
+
+def test_colab_bundle_leaves_test_and_evidence_out_of_training(reviewed, tmp_path):
+    corpus, ledger = reviewed
+    path = tmp_path / "ledger.json"
+    path.write_text(json.dumps(ledger), encoding="utf-8")
+    intake = check_pilot(corpus, path)
+    output = tmp_path / "colab-bundle"
+    receipt = export_colab_bundle(corpus, intake, output)
+    manifest = output / "manifest.json"
+    records = output / "records.jsonl"
+    receipt_path = output / "intake-receipt.json"
+    assert set(output.iterdir()) == {manifest, records, receipt_path}
+    assert "fake-" not in "".join(item.read_text("utf-8") for item in output.iterdir())
+    bundle = load_corpus(manifest, records)
+    assert set(bundle.manifest.sources) == {"smoke-train", "smoke-validation"}
+    assert {row.split for row in bundle.records} == {"train", "validation"}
+    assert verify_colab_bundle(bundle, corpus.fingerprint, receipt_path) == receipt
+    run = subprocess.run(
+        [
+            sys.executable, "-m", "aucternis.training", "--preflight",
+            "--manifest", str(manifest), "--records", str(records),
+            "--intake-receipt", str(receipt_path), "--fingerprint", corpus.fingerprint,
+            "--model", "Qwen/Qwen3.5-9B", "--revision", "0" * 40,
+            "--output", str(tmp_path / "run"),
+        ],
+        check=True, capture_output=True,
+    )
+    stats = json.loads(run.stdout)
+    assert stats["training"] == stats["validation"] == 2
+    assert stats["original_corpus_fingerprint"] == corpus.fingerprint
+
+    with records.open("ab") as handle:
+        handle.write(b"\n")
+    changed = load_corpus(manifest, records)
+    with pytest.raises(ValueError, match="bundle does not match"):
+        verify_colab_bundle(changed, corpus.fingerprint, receipt_path)

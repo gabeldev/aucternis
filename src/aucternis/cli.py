@@ -8,7 +8,7 @@ from pathlib import Path
 from .benchmark import evaluate
 from .corpus import load_corpus
 from .editing import Edit, LocalEditor
-from .intake import check_pilot
+from .intake import check_pilot, export_colab_bundle
 from .review import export_packets
 
 
@@ -44,6 +44,7 @@ def main() -> int:
     review.add_argument("--seed", type=int, default=42)
     review.add_argument("--output", required=True, type=Path, help="new private output directory")
     intake.add_argument("--ledger", required=True, type=Path)
+    intake.add_argument("--colab-bundle", type=Path, help="new directory for the Colab upload")
     args = parser.parse_args()
     try:
         if args.command == "pilot-intake":
@@ -51,7 +52,11 @@ def main() -> int:
                 corpus = load_corpus(args.manifest, args.records)
             except ValueError:
                 raise ValueError("private corpus failed schema or split checks") from None
-            print(json.dumps(check_pilot(corpus, args.ledger), indent=2))
+            summary = check_pilot(corpus, args.ledger)
+            if args.colab_bundle:
+                receipt = export_colab_bundle(corpus, summary, args.colab_bundle)
+                summary["colab_corpus_fingerprint"] = receipt.colab_corpus_fingerprint
+            print(json.dumps(summary, indent=2))
             return 0
         corpus = load_corpus(args.manifest, args.records)
         if args.command == "audit":
