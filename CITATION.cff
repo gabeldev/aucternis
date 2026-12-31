@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use these research tools, cite this software."
+title: Aucternis
+type: software
+version: 0.1.0
+authors:
+  - name: Aucternis Contributors
+repository-code: https://github.com/gabeldev/aucternis
+license: Apache-2.0

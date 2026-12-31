@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "corpus_version": "smoke-1",
+  "sources": {
+    "smoke-train": {
+      "url": "https://github.com/gabeldev/aucternis/tree/main/data/smoke",
+      "revision": "smoke-1",
+      "license": "Apache-2.0",
+      "rights_evidence": "https://github.com/gabeldev/aucternis/blob/main/data/smoke/DATASET_CARD.md",
+      "redistribution_approved": true,
+      "research_training_approved": false,
+      "privacy_reviewed": true
+    },
+    "smoke-validation": {
+      "url": "https://github.com/gabeldev/aucternis/tree/main/data/smoke",
+      "revision": "smoke-1",
+      "license": "Apache-2.0",
+      "rights_evidence": "https://github.com/gabeldev/aucternis/blob/main/data/smoke/DATASET_CARD.md",
+      "redistribution_approved": true,
+      "research_training_approved": false,
+      "privacy_reviewed": true
+    },
+    "smoke-test": {
+      "url": "https://github.com/gabeldev/aucternis/tree/main/data/smoke",
+      "revision": "smoke-1",
+      "license": "Apache-2.0",
+      "rights_evidence": "https://github.com/gabeldev/aucternis/blob/main/data/smoke/DATASET_CARD.md",
+      "redistribution_approved": true,
+      "research_training_approved": false,
+      "privacy_reviewed": true
+    }
+  }
+}

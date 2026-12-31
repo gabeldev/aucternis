@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aucternis"
+version = "0.1.0"
+description = "Neural text editing and authorship preservation research"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = ["pydantic>=2.11,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.4,<10", "ruff>=0.11,<1"]
+train = [
+    "torch>=2.7,<3",
+    "transformers>=5.5,<6",
+    "datasets>=4,<5",
+    "accelerate>=1.10,<2",
+    "peft>=0.18,<1",
+    "bitsandbytes>=0.48,<1",
+    "trl>=1.6,<2",
+]
+
+[project.urls]
+Repository = "https://github.com/gabeldev/aucternis"
+
+[project.scripts]
+aucternis = "aucternis.cli:main"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
