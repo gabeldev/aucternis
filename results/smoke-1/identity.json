@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "corpus": {
+    "version": "smoke-1",
+    "fingerprint": "62db34a4476e234740715631e6795ac6b6a8bab1d388e192ac08c671a95f551c",
+    "records": 8,
+    "splits": {
+      "train": 2,
+      "validation": 2,
+      "test": 4
+    },
+    "languages": {
+      "en": 4,
+      "pt-BR": 4
+    },
+    "tasks": {
+      "edit": 4,
+      "keep": 4
+    },
+    "reference_provenance": {
+      "constructed": 8
+    }
+  },
+  "split": "test",
+  "run": {
+    "editor": "identity"
+  },
+  "overall": {
+    "cases": 4,
+    "exact_reference": 2,
+    "anchors": 7,
+    "missing_anchors": 0,
+    "keep_cases": 2,
+    "unnecessary_changes": 0,
+    "empty": 0,
+    "truncated": 0,
+    "wall_seconds": 1.6999998479150236e-05,
+    "mean_latency_seconds": 4.249999619787559e-06,
+    "end_to_end_completion_tokens_per_second": null,
+    "mean_token_edit_fraction": 0.0,
+    "mean_repeated_trigram_fraction": 0.0
+  },
+  "by_language": {
+    "pt-BR": {
+      "cases": 2,
+      "exact_reference": 1,
+      "anchors": 3,
+      "missing_anchors": 0,
+      "keep_cases": 1,
+      "unnecessary_changes": 0,
+      "empty": 0,
+      "truncated": 0,
+      "wall_seconds": 1.0399999155197293e-05,
+      "mean_latency_seconds": 5.199999577598646e-06,
+      "end_to_end_completion_tokens_per_second": null,
+      "mean_token_edit_fraction": 0.0,
+      "mean_repeated_trigram_fraction": 0.0
+    },
+    "en": {
+      "cases": 2,
+      "exact_reference": 1,
+      "anchors": 4,
+      "missing_anchors": 0,
+      "keep_cases": 1,
+      "unnecessary_changes": 0,
+      "empty": 0,
+      "truncated": 0,
+      "wall_seconds": 6.599999323952943e-06,
+      "mean_latency_seconds": 3.2999996619764715e-06,
+      "end_to_end_completion_tokens_per_second": null,
+      "mean_token_edit_fraction": 0.0,
+      "mean_repeated_trigram_fraction": 0.0
+    }
+  },
+  "cases": [
+    {
+      "id": "test-pt-edit",
+      "language": "pt-BR",
+      "task": "edit",
+      "output": "É importante salientar que, no total, foram coletadas um total de 42 amostras no pátio norte. O resultado não permite inferir a origem do vazamento.",
+      "seconds": 5.500000042957254e-06,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "finish_reason": null,
+      "empty": false,
+      "truncated": false,
+      "exact_reference": false,
+      "changed": false,
+      "missing_anchors": [],
+      "anchors": 3,
+      "token_edit_fraction": 0.0,
+      "repeated_trigram_fraction": 0.0
+    },
+    {
+      "id": "test-pt-keep",
+      "language": "pt-BR",
+      "task": "keep",
+      "output": "Quando o ônibus dobrou a esquina, eu tive vontade de correr atrás. Fiquei onde estava.",
+      "seconds": 4.899999112240039e-06,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "finish_reason": null,
+      "empty": false,
+      "truncated": false,
+      "exact_reference": true,
+      "changed": false,
+      "missing_anchors": [],
+      "anchors": 0,
+      "token_edit_fraction": 0.0,
+      "repeated_trigram_fraction": 0.0
+    },
+    {
+      "id": "test-en-edit",
+      "language": "en",
+      "task": "edit",
+      "output": "It should be noted that the control sample was not heated, as described in Rivera (2019, p. 7). This limitation limits the scope of the inference.",
+      "seconds": 3.099999958067201e-06,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "finish_reason": null,
+      "empty": false,
+      "truncated": false,
+      "exact_reference": false,
+      "changed": false,
+      "missing_anchors": [],
+      "anchors": 2,
+      "token_edit_fraction": 0.0,
+      "repeated_trigram_fraction": 0.0
+    },
+    {
+      "id": "test-en-keep",
+      "language": "en",
+      "task": "keep",
+      "output": "We named the dog Tuesday because Monday was already taken. He answered to neither.",
+      "seconds": 3.499999365885742e-06,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "finish_reason": null,
+      "empty": false,
+      "truncated": false,
+      "exact_reference": true,
+      "changed": false,
+      "missing_anchors": [],
+      "anchors": 2,
+      "token_edit_fraction": 0.0,
+      "repeated_trigram_fraction": 0.0
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "corpus": {
+    "version": "smoke-1",
+    "fingerprint": "62db34a4476e234740715631e6795ac6b6a8bab1d388e192ac08c671a95f551c",
+    "records": 8,
+    "splits": {
+      "train": 2,
+      "validation": 2,
+      "test": 4
+    },
+    "languages": {
+      "en": 4,
+      "pt-BR": 4
+    },
+    "tasks": {
+      "edit": 4,
+      "keep": 4
+    },
+    "reference_provenance": {
+      "constructed": 8
+    }
+  },
+  "split": "test",
+  "run": {
+    "editor": "llama.cpp",
+    "model": "qwen35-9b-q4",
+    "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+    "runtime": "llama.cpp b13876 CPU Q4_K_M, i5-12450H, Windows, 8 threads, context 1024",
+    "seed": 42,
+    "max_tokens": 192,
+    "temperature": 0
+  },
+  "overall": {
+    "cases": 4,
+    "exact_reference": 1,
+    "anchors": 7,
+    "missing_anchors": 0,
+    "keep_cases": 2,
+    "unnecessary_changes": 1,
+    "empty": 0,
+    "truncated": 0,
+    "wall_seconds": 60.27974940000058,
+    "mean_latency_seconds": 15.069937350000146,
+    "end_to_end_completion_tokens_per_second": 1.8248251045316877,
+    "mean_token_edit_fraction": 0.07630227439471754,
+    "mean_repeated_trigram_fraction": 0.0
+  },
+  "by_language": {
+    "pt-BR": {
+      "cases": 2,
+      "exact_reference": 0,
+      "anchors": 3,
+      "missing_anchors": 0,
+      "keep_cases": 1,
+      "unnecessary_changes": 1,
+      "empty": 0,
+      "truncated": 0,
+      "wall_seconds": 27.71042690000104,
+      "mean_latency_seconds": 13.85521345000052,
+      "end_to_end_completion_tokens_per_second": 2.0208999378496726,
+      "mean_token_edit_fraction": 0.15260454878943508,
+      "mean_repeated_trigram_fraction": 0.0
+    },
+    "en": {
+      "cases": 2,
+      "exact_reference": 1,
+      "anchors": 4,
+      "missing_anchors": 0,
+      "keep_cases": 1,
+      "unnecessary_changes": 0,
+      "empty": 0,
+      "truncated": 0,
+      "wall_seconds": 32.569322499999544,
+      "mean_latency_seconds": 16.284661249999772,
+      "end_to_end_completion_tokens_per_second": 1.6580019433932272,
+      "mean_token_edit_fraction": 0.0,
+      "mean_repeated_trigram_fraction": 0.0
+    }
+  },
+  "cases": [
+    {
+      "id": "test-pt-edit",
+      "language": "pt-BR",
+      "task": "edit",
+      "output": "É importante salientar que, no total, foram coletadas 42 amostras no pátio norte. O resultado não permite inferir a origem do vazamento.",
+      "seconds": 15.435473100000308,
+      "prompt_tokens": 121,
+      "completion_tokens": 37,
+      "finish_reason": "stop",
+      "empty": false,
+      "truncated": false,
+      "exact_reference": false,
+      "changed": true,
+      "missing_anchors": [],
+      "anchors": 3,
+      "token_edit_fraction": 0.06382978723404253,
+      "repeated_trigram_fraction": 0.0
+    },
+    {
+      "id": "test-pt-keep",
+      "language": "pt-BR",
+      "task": "keep",
+      "output": "Quando o ônibus dobrou a esquina, eu quis correr atrás, mas fiquei onde estava.",
+      "seconds": 12.27495380000073,
+      "prompt_tokens": 102,
+      "completion_tokens": 19,
+      "finish_reason": "stop",
+      "empty": false,
+      "truncated": false,
+      "exact_reference": false,
+      "changed": true,
+      "missing_anchors": [],
+      "anchors": 0,
+      "token_edit_fraction": 0.24137931034482762,
+      "repeated_trigram_fraction": 0.0
+    },
+    {
+      "id": "test-en-edit",
+      "language": "en",
+      "task": "edit",
+      "output": "It should be noted that the control sample was not heated, as described in Rivera (2019, p. 7). This limitation limits the scope of the inference.",
+      "seconds": 20.197012799999357,
+      "prompt_tokens": 118,
+      "completion_tokens": 37,
+      "finish_reason": "stop",
+      "empty": false,
+      "truncated": false,
+      "exact_reference": false,
+      "changed": false,
+      "missing_anchors": [],
+      "anchors": 2,
+      "token_edit_fraction": 0.0,
+      "repeated_trigram_fraction": 0.0
+    },
+    {
+      "id": "test-en-keep",
+      "language": "en",
+      "task": "keep",
+      "output": "We named the dog Tuesday because Monday was already taken. He answered to neither.",
+      "seconds": 12.372309700000187,
+      "prompt_tokens": 98,
+      "completion_tokens": 17,
+      "finish_reason": "stop",
+      "empty": false,
+      "truncated": false,
+      "exact_reference": true,
+      "changed": false,
+      "missing_anchors": [],
+      "anchors": 2,
+      "token_edit_fraction": 0.0,
+      "repeated_trigram_fraction": 0.0
+    }
+  ]
+}

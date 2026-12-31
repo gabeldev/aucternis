@@ -8,7 +8,7 @@ import pytest
 from aucternis.benchmark import evaluate
 from aucternis.corpus import audit, load_corpus
 from aucternis.editing import Edit, LocalEditor
-from aucternis.training import training_rows
+from aucternis.training import last_complete_checkpoint, training_rows
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "smoke"
 
@@ -82,3 +82,12 @@ def test_cli_writes_report_and_refuses_overwrite(tmp_path):
 def test_external_inference_endpoint_rejected():
     with pytest.raises(ValueError, match="loopback"):
         LocalEditor("https://example.org", "model", 128, 42, 10)
+
+
+def test_resume_ignores_incomplete_checkpoint(tmp_path):
+    for step in (4, 12, 16):
+        (tmp_path / f"checkpoint-{step}").mkdir()
+    assert last_complete_checkpoint(tmp_path) is None
+    (tmp_path / "checkpoint-4" / ".saved").touch()
+    (tmp_path / "checkpoint-12" / ".saved").touch()
+    assert last_complete_checkpoint(tmp_path) == tmp_path / "checkpoint-12"

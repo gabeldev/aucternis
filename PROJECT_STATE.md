@@ -1,11 +1,14 @@
 # Project state
 
 The repository contains the Python package, corpus audit, bilingual smoke suite,
-identity and llama.cpp evaluation, and a CUDA SFT entry point. AucternisCorpus
-human-reference data and published Aucternis-9B weights are pending.
+identity and Qwen3.5-9B CPU results, and a CUDA SFT entry point. The first smoke
+run exposed both unnecessary rewriting and missed edits. AucternisCorpus
+human-reference data and Aucternis-9B weights are pending.
 
 Local verification identified Python 3.11, 15.8 GiB installed RAM, and an NVIDIA
 RTX 3050 Laptop GPU with 6 GiB VRAM. GitHub write access and public Hugging Face
 reads are available. Hugging Face publishing requires account authentication.
-RunPod CLI is installed and requires an account credential to show balance.
-Colab entitlement and compute availability must be checked in the account.
+The RunPod balance was checked in the console and no pod was provisioned.
+Colab Pro access was confirmed. GPU availability and compute units for the
+pilot remain to be checked at launch. Dotti received the repository and the
+owner authorized the corpus provenance and editorial rubric tasks without GPU.
