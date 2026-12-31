@@ -8,6 +8,7 @@ from pathlib import Path
 from .benchmark import evaluate
 from .corpus import load_corpus
 from .editing import Edit, LocalEditor
+from .intake import check_pilot
 from .review import export_packets
 
 
@@ -24,7 +25,8 @@ def main() -> int:
     audit = commands.add_parser("audit", help="validate a corpus and check split isolation")
     bench = commands.add_parser("bench", help="evaluate a frozen split")
     review = commands.add_parser("blind-review", help="export blinded benchmark packets")
-    for command in (audit, bench, review):
+    intake = commands.add_parser("pilot-intake", help="check a private pair-review ledger")
+    for command in (audit, bench, review, intake):
         command.add_argument("--manifest", required=True, type=Path)
         command.add_argument("--records", required=True, type=Path)
     bench.add_argument("--split", choices=["train", "validation", "test"], default="test")
@@ -41,8 +43,16 @@ def main() -> int:
     review.add_argument("--reviewers", type=positive, default=2)
     review.add_argument("--seed", type=int, default=42)
     review.add_argument("--output", required=True, type=Path, help="new private output directory")
+    intake.add_argument("--ledger", required=True, type=Path)
     args = parser.parse_args()
     try:
+        if args.command == "pilot-intake":
+            try:
+                corpus = load_corpus(args.manifest, args.records)
+            except ValueError:
+                raise ValueError("private corpus failed schema or split checks") from None
+            print(json.dumps(check_pilot(corpus, args.ledger), indent=2))
+            return 0
         corpus = load_corpus(args.manifest, args.records)
         if args.command == "audit":
             print(json.dumps(corpus.statistics(), indent=2))

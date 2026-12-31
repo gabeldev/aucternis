@@ -30,6 +30,8 @@ Create a manifest on the smoke schema with source-level evidence, pinned
 revisions, review flags, and separate records for train, validation and test.
 Use pseudonymous author keys and stable source and document groups. Freeze the
 manifest and records together and record the fingerprint from `aucternis audit`.
+Complete the [per-pair intake check](pilot-intake.md) locally before opening
+the training runtime. Keep the evidence ledger outside Colab.
 Keep test texts sealed from model selection and training. Store checkpoints in
 Drive using [the notebook](../notebooks/qlora_colab.ipynb).
 

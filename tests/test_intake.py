@@ -1,0 +1,93 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from aucternis.corpus import Corpus, load_corpus
+from aucternis.intake import check_pilot
+
+FIXTURES = Path(__file__).resolve().parents[1] / "data" / "smoke"
+
+
+@pytest.fixture
+def reviewed():
+    smoke = load_corpus(FIXTURES / "manifest.json", FIXTURES / "records.jsonl")
+    records = tuple(
+        next(row for row in smoke.records if row.split == split and row.task == "edit").model_copy(
+            update={
+                "id": f"{split}-{lang}",
+                "language": lang,
+                "reference_provenance": "human",
+            },
+        )
+        for split in ("train", "validation", "test")
+        for lang in ("en", "pt-BR")
+    )
+    sources = {
+        key: source.model_copy(update={"research_training_approved": True})
+        for key, source in smoke.manifest.sources.items()
+    }
+    corpus = Corpus(smoke.manifest.model_copy(update={"sources": sources}), records, "0" * 64)
+    ledger = {
+        "schema_version": 1,
+        "corpus_fingerprint": corpus.fingerprint,
+        "pairs": {
+            row.id: {
+                "draft_evidence": "fake-draft-evidence",
+                "revision_evidence": "fake-revision-evidence",
+                "rights_evidence": "fake-rights-evidence",
+                "privacy_evidence": "fake-privacy-evidence",
+                "contributors": [f"contributor-{row.id}"],
+                "source_families": [row.source_id],
+                "decision": "approved",
+                "human_revision_verified": True,
+                "privacy_approved": True,
+                "colab_training_approved": row.split != "test",
+                "sealed_evaluation_approved": row.split == "test",
+                "redistribution_approved": False,
+            }
+            for row in records
+        },
+    }
+    return corpus, ledger
+
+
+def test_intake_keeps_review_evidence_private(reviewed, tmp_path):
+    corpus, ledger = reviewed
+    path = tmp_path / "ledger.json"
+    path.write_text(json.dumps(ledger), encoding="utf-8")
+    report = check_pilot(corpus, path)
+    assert report["reviewed_pairs"] == 6
+    assert report["pairs_with_redistribution_approval"] == 0
+    assert "fake-" not in json.dumps(report)
+
+
+@pytest.mark.parametrize(
+    ("pair_id", "field", "value", "error"),
+    [
+        ("train-en", "decision", "pending", "pending_or_rejected"),
+        ("train-en", "human_revision_verified", False, "unverified_human_reference"),
+        ("train-en", "colab_training_approved", False, "unapproved_colab_training"),
+        ("validation-en", "privacy_approved", False, "unapproved_privacy"),
+        ("test-pt-BR", "sealed_evaluation_approved", False, "unapproved_sealed_evaluation"),
+        ("test-en", "contributors", ["smoke-train-role"], "cross_split_contributor"),
+        ("test-en", "source_families", ["smoke-train"], "cross_split_source_family"),
+        ("train-en", "privacy_approved", "true", "does not match schema"),
+    ],
+)
+def test_intake_blocks_unapproved_pairs(reviewed, tmp_path, pair_id, field, value, error):
+    corpus, ledger = reviewed
+    ledger["pairs"][pair_id][field] = value
+    path = tmp_path / "ledger.json"
+    path.write_text(json.dumps(ledger), encoding="utf-8")
+    with pytest.raises(ValueError, match=error):
+        check_pilot(corpus, path)
+
+
+def test_intake_rejects_ledger_from_another_release(reviewed, tmp_path):
+    corpus, ledger = reviewed
+    ledger["corpus_fingerprint"] = "1" * 64
+    path = tmp_path / "ledger.json"
+    path.write_text(json.dumps(ledger), encoding="utf-8")
+    with pytest.raises(ValueError, match="frozen corpus fingerprint"):
+        check_pilot(corpus, path)

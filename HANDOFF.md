@@ -15,6 +15,9 @@ pairs and independently review source, author, document and locale separation
 before constructing any training release. Private candidate test locators
 stay sealed; no new GPU work or changes to previous checkpoints.
 
+Use the [pilot intake protocol](docs/pilot-intake.md) to validate the private
+review ledger against the corpus before launching AUC-105.
+
 The identity and 9B smoke results are in results/smoke-1. Use the commands in
 docs/reproduce.md to repeat them. To unblock the 12-step training pilot, obtain
 a rights-reviewed human-reference data release and confirm available Colab GPU

@@ -11,6 +11,7 @@ Last reviewed on 2026-12-31.
 | [AUC-105](https://github.com/gabeldev/aucternis/issues/5) | Codex | Blocked | P0 | AUC-102, verified Colab GPU | codex/qlora-pilot | Train and resume a small CUDA QLoRA run with sealed test data and measured validation loss | 2026-12-31 |
 | [AUC-106](https://github.com/gabeldev/aucternis/issues/2) | Dotti | Pending | P2 | AUC-102, approved external submission | dotti/detector-audit | Report Pangram class error counts and uncertainty by provenance strata and version | 2026-12-31 |
 | [AUC-107](https://github.com/gabeldev/aucternis/issues/9) | Codex | Done | P1 | AUC-103 | codex/blind-review-packets | Export randomized blind packets and a private key from matching smoke runs | 2026-12-31 |
+| [AUC-108](https://github.com/gabeldev/aucternis/issues/11) | Codex | Done | P0 | AUC-101 | codex/pilot-intake | Check per-pair admission, corpus fingerprint and split coverage before the Colab pilot | 2026-12-31 |
 
 ### AUC-102 intake checkpoint (2026-12-31)
 
