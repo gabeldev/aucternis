@@ -26,7 +26,7 @@ See the [reproduction guide](docs/reproduce.md) for the model revision and comma
 ## Research and development
 
 - [AucternisCorpus source review](docs/research.md)
-- [AucternisBench protocol](docs/benchmark.md)
+- [AucternisBench protocol](docs/benchmark.md) and [first 9B smoke results](EXPERIMENTS.md)
 - [Colab training notebook](notebooks/qlora_colab.ipynb)
 - [Aucternis-9B model card](docs/MODEL_CARD.md)
 - [Project state](PROJECT_STATE.md) and [task queue](TASK_QUEUE.md)

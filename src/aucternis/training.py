@@ -12,6 +12,15 @@ from .corpus import Corpus, Record, load_corpus
 from .editing import messages
 
 
+def last_complete_checkpoint(output: Path) -> Path | None:
+    completed = []
+    for path in output.glob("checkpoint-*"):
+        match = re.fullmatch(r"checkpoint-(\d+)", path.name)
+        if match and (path / ".saved").is_file():
+            completed.append((int(match.group(1)), path))
+    return max(completed)[1] if completed else None
+
+
 def training_rows(corpus: Corpus) -> tuple[list[dict], list[dict]]:
     splits: dict[str, list[dict]] = {"train": [], "validation": []}
     for record in corpus.records:
@@ -42,6 +51,8 @@ def run(args: argparse.Namespace) -> None:
         raise ValueError("corpus fingerprint differs from the frozen input")
     if re.fullmatch(r"[0-9a-f]{40}", args.revision) is None:
         raise ValueError("--revision must be a full Hugging Face commit SHA")
+    if args.code_revision and re.fullmatch(r"[0-9a-f]{40}", args.code_revision) is None:
+        raise ValueError("--code-revision must be a full project commit SHA")
     train, validation = training_rows(corpus)
     stats = {"training": len(train), "validation": len(validation), **corpus.statistics()}
     print(json.dumps(stats))
@@ -51,9 +62,19 @@ def run(args: argparse.Namespace) -> None:
     import torch
     from datasets import Dataset
     from peft import LoraConfig
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, set_seed
-    from transformers.trainer_utils import get_last_checkpoint
+    from transformers import (
+        AutoModelForCausalLM,
+        AutoTokenizer,
+        BitsAndBytesConfig,
+        TrainerCallback,
+        set_seed,
+    )
     from trl import SFTConfig, SFTTrainer
+
+    class CheckpointCompletion(TrainerCallback):
+        def on_save(self, args, state, control, **kwargs):
+            checkpoint = Path(args.output_dir) / f"checkpoint-{state.global_step}"
+            (checkpoint / ".saved").touch()
 
     if not torch.cuda.is_available():
         raise ValueError("this training entry point requires a CUDA runtime")
@@ -66,6 +87,7 @@ def run(args: argparse.Namespace) -> None:
         "corpus_fingerprint": corpus.fingerprint,
         "model": args.model,
         "revision": args.revision,
+        "code_revision": args.code_revision,
         "method": args.method,
         "seed": args.seed,
         "rank": args.rank,
@@ -87,9 +109,9 @@ def run(args: argparse.Namespace) -> None:
     if args.resume:
         if not metadata.is_file() or json.loads(metadata.read_text("utf-8")) != run_record:
             raise ValueError("resume requires identical run inputs, software and precision")
-        checkpoint = get_last_checkpoint(str(args.output))
+        checkpoint = last_complete_checkpoint(args.output)
         if checkpoint is None:
-            raise ValueError("no checkpoint found in the run directory")
+            raise ValueError("no complete checkpoint found in the run directory")
     else:
         args.output.mkdir(parents=True, exist_ok=True)
         if any(args.output.iterdir()):
@@ -133,6 +155,7 @@ def run(args: argparse.Namespace) -> None:
         processing_class=tokenizer,
         train_dataset=Dataset.from_list(train),
         eval_dataset=Dataset.from_list(validation),
+        callbacks=[CheckpointCompletion()],
         peft_config=LoraConfig(
             r=args.rank,
             lora_alpha=2 * args.rank,
@@ -162,7 +185,7 @@ def run(args: argparse.Namespace) -> None:
         ),
     )
     torch.cuda.reset_peak_memory_stats()
-    result = trainer.train(resume_from_checkpoint=checkpoint)
+    result = trainer.train(resume_from_checkpoint=str(checkpoint) if checkpoint else None)
     validation_metrics = trainer.evaluate()
     trainer.save_model(str(args.output / "adapter"))
     metrics = {
@@ -182,6 +205,7 @@ def main() -> int:
     parser.add_argument("--fingerprint", required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--revision", required=True)
+    parser.add_argument("--code-revision")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--method", choices=["lora", "qlora"], default="qlora")
     parser.add_argument("--max-steps", type=positive, default=12)
