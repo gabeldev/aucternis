@@ -5,6 +5,12 @@ identity and Qwen3.5-9B CPU results, and a CUDA SFT entry point. The first smoke
 run exposed both unnecessary rewriting and missed edits. AucternisCorpus
 human-reference data and Aucternis-9B weights are pending.
 
+AUC-102 source inventory and candidate allocation have been prepared without
+training. The public artifact is metadata only: four historical works and
+two sealed historical revision-event candidates, zero admitted records.
+Human-edit provenance, rights, privacy and PT-BR coverage remain open gates.
+AUC-105 stays blocked.
+
 Local verification identified Python 3.11, 15.8 GiB installed RAM, and an NVIDIA
 RTX 3050 Laptop GPU with 6 GiB VRAM. GitHub write access and public Hugging Face
 reads are available. Hugging Face publishing requires account authentication.

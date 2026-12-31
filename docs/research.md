@@ -44,6 +44,8 @@ Maintain a versioned review record alongside the release. The audit implements
 normalized exact deduplication and cross-split word-trigram similarity. Larger
 releases also need sharded collection, scalable near-deduplication and human QA.
 
+See the [AUC-102 source review and candidate allocation](../data/candidates/auc102/SOURCE_REVIEW.md) for the legacy inventory, per-source rights evidence, and disjoint metadata-only pilot. Zero records are admitted; AUC-105 remains blocked.
+
 ## Model shortlist
 
 | Candidate | Parameters and form | Trial role |
