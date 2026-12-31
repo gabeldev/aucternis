@@ -24,6 +24,11 @@ critical-error flag. Record inter-rater agreement and report results by
 language, task, and genre. Use paired confidence intervals grouped by
 source document once enough independent documents are available.
 
+For the full ordinal scoring guide, blind review workflow, calibration cases,
+annotation schema and limitations of the earlier adapter screen, see
+[Editorial rubric v1](editorial-rubric.md) and the
+[annotation template](editorial-annotations.csv).
+
 ## Detector study
 
 Evaluate Pangram on an independently frozen, rights-cleared subset with known
