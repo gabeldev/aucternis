@@ -100,7 +100,7 @@ def run(args: argparse.Namespace) -> None:
         "software": {
             name: version(name) for name in (
                 "aucternis", "torch", "transformers", "trl", "peft", "bitsandbytes",
-                "accelerate", "datasets",
+                "accelerate", "datasets", "jinja2",
             )
         },
     }
@@ -125,13 +125,22 @@ def run(args: argparse.Namespace) -> None:
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     for example in train + validation:
+        prompt = tokenizer.apply_chat_template(
+            example["prompt"],
+            tokenize=True,
+            add_generation_prompt=True,
+            return_dict=False,
+            **example["chat_template_kwargs"],
+        )
         token_ids = tokenizer.apply_chat_template(
             example["prompt"] + example["completion"],
             tokenize=True,
             add_generation_prompt=False,
-            enable_thinking=False,
             return_dict=False,
+            **example["chat_template_kwargs"],
         )
+        if token_ids[:len(prompt)] != prompt or len(token_ids) <= len(prompt):
+            raise ValueError("chat template does not yield a valid completion after the prompt")
         if len(token_ids) > args.max_length:
             raise ValueError("an example exceeds --max-length. Segment it or increase context.")
     quantization = None

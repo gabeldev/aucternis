@@ -11,4 +11,4 @@ reads are available. Hugging Face publishing requires account authentication.
 The RunPod balance was checked in the console and no pod was provisioned.
 Colab Pro access was confirmed. GPU availability and compute units for the
 pilot remain to be checked at launch. Dotti received the repository and the
-corpus provenance and editorial rubric tasks.
+owner authorized the corpus provenance and editorial rubric tasks without GPU.
