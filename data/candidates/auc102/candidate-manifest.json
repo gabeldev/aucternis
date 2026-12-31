@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "corpus_version": "auc102-candidate-unapproved-20261231",
+  "sources": {
+    "pg-205": {
+      "url": "https://www.gutenberg.org/ebooks/205",
+      "revision": "sha256:2d9a76a2e3e8195c69430516ebd33c4d0757a53ad432ff6186b7b794e6fe99f9",
+      "license": "Catalog declares public domain in USA; separate Brazil and edition clearance pending",
+      "rights_evidence": "https://www.gutenberg.org/ebooks/205",
+      "redistribution_approved": false,
+      "research_training_approved": false,
+      "privacy_reviewed": false
+    },
+    "pg-575": {
+      "url": "https://www.gutenberg.org/ebooks/575",
+      "revision": "sha256:4434aa015d325e65816eb0e694e7c573fa4b71523530e45adfeb23e7fcf63bf1",
+      "license": "Catalog declares public domain in USA; separate Brazil and edition clearance pending",
+      "rights_evidence": "https://www.gutenberg.org/ebooks/575",
+      "redistribution_approved": false,
+      "research_training_approved": false,
+      "privacy_reviewed": false
+    },
+    "pg-25240": {
+      "url": "https://www.gutenberg.org/ebooks/25240",
+      "revision": "sha256:3259fa9822f1ce235c1813b283d8592a696222edda283350473bb127df9db9dc",
+      "license": "Catalog declares public domain in USA; separate Brazil and edition clearance pending",
+      "rights_evidence": "https://www.gutenberg.org/ebooks/25240",
+      "redistribution_approved": false,
+      "research_training_approved": false,
+      "privacy_reviewed": false
+    },
+    "pg-34292": {
+      "url": "https://www.gutenberg.org/ebooks/34292",
+      "revision": "sha256:0e8f786fe7db27f0ace7470989ff1875dd320539a9a67d8bd96bd63ce833008a",
+      "license": "Catalog declares public domain in USA; separate Brazil and edition clearance pending",
+      "rights_evidence": "https://www.gutenberg.org/ebooks/34292",
+      "redistribution_approved": false,
+      "research_training_approved": false,
+      "privacy_reviewed": false
+    }
+  }
+}

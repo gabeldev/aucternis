@@ -6,6 +6,15 @@ GPU use and can proceed in separate branches. Review prior experiments
 privately during the corpus audit to avoid repeating a training setup.
 See AGENT_SYNC.md for task claims.
 
+## AUC-102 candidate intake
+
+The [source review](data/candidates/auc102/SOURCE_REVIEW.md) is metadata-only.
+Run `PYTHONPATH=src python data/candidates/auc102/check_candidate.py` to verify
+its deliberately closed gates. Collect rights-cleared genuine bilingual edit
+pairs and independently review source, author, document and locale separation
+before constructing any training release. Private candidate test locators
+stay sealed; no new GPU work or changes to previous checkpoints.
+
 The identity and 9B smoke results are in results/smoke-1. Use the commands in
 docs/reproduce.md to repeat them. To unblock the 12-step training pilot, obtain
 a rights-reviewed human-reference data release and confirm available Colab GPU
