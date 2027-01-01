@@ -243,3 +243,48 @@ agreement separately, preserving unknowns.
   generalized to the Portuguese/English literary setting.
 
 This rubric still needs inter-rater calibration and prospective validation.
+
+## Historical screen and limitations
+
+Earlier exploratory adapter experiments were evaluated by machine proxies,
+including target-marker removal, literal anchor retention, near-copy rates
+and unchanged controls. These can reveal complementary strengths and failures:
+preserving clean passages may improve while proofreading recall falls, and
+extremely high similarity can indicate editorial under-intervention. No
+independent blinded human ratings are available for those experiments, and
+one historical adapter/base pairing was not pinned originally. Do not treat
+them as an AucternisBench release, or compare them quantitatively with the
+four public smoke cases. Private texts, per-case results, checkpoints and
+private retrieval links are omitted. A fresh sealed human evaluation against
+matched pinned base/adapter versions is required before choosing a model.
+
+### Retrospective aggregate diagnostics (not human ratings)
+
+A completed private exploratory Qwen3-8B evaluation retained its original
+machine scoring script, frozen fixtures and outputs; the aggregate counts
+below were rechecked without rerunning generation. The pinned base and V5
+each generated 170 outputs (46 paired held-outs, 104 short and 20 long);
+V4 generated 124 (104 short and 20 long). V4 was compared as an adapter on
+the current pinned base, not an exact reproduction of its historical base.
+The 46 extra paired examples are not used in the three-way comparison.
+
+| Observed diagnostic | Unadapted base | V4 | V5 |
+| --- | ---: | ---: | ---: |
+| EN target error markers cleared | 16/16 | 16/16 | 13/16 |
+| PT target error markers cleared | 16/16 | 16/16 | 12/16 |
+| Clean controls unchanged | 22/24 | 12/24 | 24/24 |
+| Short/medium all literal anchors retained | 102/104 | 98/104 | 102/104 |
+| Long all literal anchors retained | 16/20 | 19/20 | 20/20 |
+| Long revision inputs copied exactly | 0/20 | 2/20 | 4/20 |
+| Long near-copies (historical scorer >95% similarity) | 6/20 | 15/20 | 10/20 |
+
+The first two rows proxy grammar recall but cannot establish correctness;
+unchanged controls and copies proxy intervention necessity; anchors only
+partially proxy factual fidelity. No existing counts can score authorial
+voice, meaning, fluent naturalness or the six-axis ready-for-brief endpoint.
+In particular V5 preserves clean prose but misses more target errors and
+copies more revision targets. V4 changes more clean controls. This tradeoff
+is not evidence that either adapter beats the unadapted base. The historical
+set is now exposed to development and must not be reused as a fresh sealed
+benchmark. Retain the checkpoints without further training. Use a new,
+rights-cleared independent test and blind ratings before a superiority claim.

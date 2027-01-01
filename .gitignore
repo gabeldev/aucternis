@@ -120,3 +120,12 @@ models/
 *.py[cod]
 .DS_Store
 Thumbs.db
+*.txt
+*.xlsx
+*.docx
+*.pdf
+*.tsv
+*.ndjson
+*.feather
+*.msg
+*.eml
