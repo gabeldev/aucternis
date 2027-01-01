@@ -126,3 +126,7 @@ The private 44-pair candidate passed CPU preflight with two English additions. S
 ## Issue #34 bilingual guide additions
 
 Use the 46-pair candidate in docs/historical-alignment.md for future development. The 42-pair model-draft sidecar is incompatible and must not be silently reused. Preserve the 15 sealed cases. New independent confirmation remains outstanding.
+
+## Issue #34 structural comparison
+
+The 46-pair L4 run finished and disconnected. Both models qualified only on the same already-high source among 24 development cases. See docs/adapter-panel.md. No new confirmation. Keep all 24 cases out of training and future panels.
