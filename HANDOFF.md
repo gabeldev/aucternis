@@ -112,3 +112,7 @@ as approved pairs. Keep the 15 sealed cases and both panels excluded.
 The PHP Brasil pair is a light edit only. Keep it outside the substantial
 revision pool. The shared end phrase also occurs in another item, so
 verify source lines before extracting text. See the historical screen.
+
+## Issue #34 paired development
+
+See docs/historical-alignment.md for the frozen 42 vs 54 training inputs. CPU preflight passed. Compare both on development only. The 95 of 100 goal remains open.

@@ -76,3 +76,7 @@ training candidate after panel two. The 42-pair bundle is untrained.
 
 [Contemporary Brazilian prose](docs/historical-alignment.md#contemporary-brazilian-prose)
 added a verified light-edit candidate outside the 42-pair export.
+
+## Issue #34 paired development
+
+See docs/historical-alignment.md for the frozen 42 vs 54 training inputs. CPU preflight passed. Compare both on development only. The 95 of 100 goal remains open.

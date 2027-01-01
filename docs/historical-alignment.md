@@ -67,3 +67,33 @@ version URLs privately. Maximum trigram containment against available
 splits and panels was zero. The four legacy exports were unavailable.
 Retain as a light-edit candidate only. The 42-pair bundle is unchanged.
 No detector or GPU was used.
+
+## Reverse drafts, development only
+
+Issue #34. A private sidecar adds 12 GPT inputs (5 pt-BR, 7 en)
+to 42 train pairs with four unchanged validation pairs. All six
+language and genre cells are represented. The targets are reused
+human texts. No human is claimed to have edited these inputs.
+The source IDs and notices remain in the private bundle.
+
+Codex checked drafts against full references. Dotti checked six
+proposition summaries, flagged medal scope and a possible inferred
+motive. Omit the medal example and an ambiguous narrative, narrow the
+telecom wording to the stated offer. Historical spelling and short
+passages remain domain risks. No blanket clearance of unseen archives.
+The maximum normalized trigram Jaccard was 0.00991 rounded up against
+152 comparison strings including sealed texts, validation, development
+and serialized panel rows. This cannot detect all semantic overlap.
+
+Pass --drafts and --drafts-sha256 together with a verified intake receipt.
+Private sidecar SHA256 a56aa3262bfe5cc8326a2334511540908429f10a211391d264d660cf5d770547.
+The receipt covers the parents only. Review of derivative rights, meaning,
+privacy and external holdouts must precede signing off the sidecar.
+The loader rejects changes to the target, repeated parents, held-out
+parents, unapproved sources, digest mismatch and lost anchors.
+
+Compare fresh focused QLoRA runs, 20 steps each, seed 42, same model,
+greedy decoding and 12 development drafts. CPU tokenizer preflight
+found 575 vs 1192 focused labels per pass, 298 validation labels,
+maximum length 395 of 512. Fixed steps do not equate supervised tokens.
+Report copies, structural change and factual errors before any new panel.

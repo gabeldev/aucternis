@@ -78,3 +78,7 @@ pair. Long Brazilian and contemporary bilingual revisions remain scarce.
 
 AUC-115 on codex/contemporary-prose verified a Brazilian argument excerpt.
 Measure changes on the exact aligned span before counting substantial edits.
+
+## Issue #34 paired development
+
+See docs/historical-alignment.md for the frozen 42 vs 54 training inputs. CPU preflight passed. Compare both on development only. The 95 of 100 goal remains open.
