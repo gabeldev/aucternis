@@ -58,3 +58,6 @@ and six generated controls. Broader provenance work remains under AUC-102.
 
 AUC-106 rough-draft panel complete on codex/prose-transfer. Dotti retains
 the broader independent detector audit. See the aggregate controls report.
+
+[AUC-114](https://github.com/gabeldev/aucternis/issues/32) completed on
+codex/revision-briefs with [blind fidelity review](docs/revision-briefs.md).
