@@ -47,3 +47,23 @@ and CPU tokenizer checks passed with 2,253 full and 575 focused training
 labels and maximum sequence length 395. No new GPU run or detector scores.
 Corpus fingerprint
 `c8d6672ad67b2d7fe2c188d97e2b5ffc7caebba9184c39487873026775bb343f`.
+
+## Contemporary Brazilian prose
+
+The [PHP Brasil edit](https://github.com/php-brasil/Documentos/pull/33)
+provides a useful boundary test. Comparing full changed lines gave 76
+and 66 words with 12 edits. The first sentence of the earlier line was
+outside the shared argument. The closing phrase also occurred in a
+different list item. Restrict extraction to the independently verified
+[original line 19](https://github.com/php-brasil/Documentos/blob/2d52b597b653345bdc2c739be7e84e885c4dfd76/_posts/14-08-01-2-3-Rules-About-Code.md#L19)
+and [revised line 29](https://github.com/php-brasil/Documentos/blob/3a30456de5fef9876a4d0a51bb1cbefce63697c7/_posts/14-08-01-2-3-Rules-About-Code.md#L29)
+before applying `bounded_excerpt`. Both span hashes agreed with Dotti.
+The resulting `extent` was 68 and 66 words with only four edits.
+
+Dotti rated the argument preserved with superficial improvement.
+Both snapshots carry the same [CC BY 4.0 notice](https://github.com/php-brasil/Documentos/blob/3a30456de5fef9876a4d0a51bb1cbefce63697c7/LICENSE).
+The excerpt contains no personal identifiers. Recorded attribution and
+version URLs privately. Maximum trigram containment against available
+splits and panels was zero. The four legacy exports were unavailable.
+Retain as a light-edit candidate only. The 42-pair bundle is unchanged.
+No detector or GPU was used.

@@ -75,3 +75,6 @@ development work needs substantial fact-preserving revisions in both languages.
 
 AUC-115 historical alignment on codex/long-form added a reviewed English
 pair. Long Brazilian and contemporary bilingual revisions remain scarce.
+
+AUC-115 on codex/contemporary-prose verified a Brazilian argument excerpt.
+Measure changes on the exact aligned span before counting substantial edits.

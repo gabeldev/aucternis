@@ -73,3 +73,6 @@ the threshold. The goal remains open.
 
 The [historical screen](docs/historical-alignment.md) added one English
 training candidate after panel two. The 42-pair bundle is untrained.
+
+[Contemporary Brazilian prose](docs/historical-alignment.md#contemporary-brazilian-prose)
+added a verified light-edit candidate outside the 42-pair export.

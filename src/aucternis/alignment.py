@@ -54,3 +54,29 @@ def align(before: Mapping[str, str], after: Mapping[str, str]) -> list[Alignment
         if edits >= 5 and 0.68 < match.ratio() < 0.94:
             results.append(Alignment(source, key, anchors, edits, match.ratio()))
     return results
+
+
+def bounded_excerpt(text: str, start: str, end: str) -> str:
+    """Extract one contiguous span. Reject missing or ambiguous boundaries."""
+    if not start.strip() or not end.strip():
+        raise ValueError("empty boundary")
+    first = text.find(start)
+    if first < 0 or text.find(start, first + 1) >= 0:
+        raise ValueError("missing or repeated start")
+    last = text.find(end, first + len(start))
+    if last < 0 or text.find(end, last + 1) >= 0:
+        raise ValueError("missing or repeated end after start")
+    return text[first : last + len(end)]
+
+
+def extent(before: str, after: str) -> tuple[int, int, int]:
+    """Count normalized words and edits on the actual training span."""
+    a, b = words(before), words(after)
+    if not a or not b:
+        raise ValueError("empty excerpt")
+    edits = sum(
+        max(j - i, end - start)
+        for op, i, j, start, end in SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+        if op != "equal"
+    )
+    return len(a), len(b), edits
