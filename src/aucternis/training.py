@@ -48,7 +48,22 @@ def to_example(record: Record) -> dict:
     }
 
 
+def expansion_metadata(previous: dict, current: dict, parent: str) -> dict:
+    """Allow a deliberate transition between two distinct reviewed bundles."""
+    if not re.fullmatch(r"[0-9a-f]{64}", parent) or previous["corpus_fingerprint"] != parent:
+        raise ValueError("unexpected parent corpus")
+    for record in (previous, current):
+        receipt = record.get("intake_receipt")
+        if not receipt or receipt["colab_corpus_fingerprint"] != record["corpus_fingerprint"]:
+            raise ValueError("expansion requires two matching Colab receipts")
+    if current["corpus_fingerprint"] == parent:
+        raise ValueError("use ordinary extension for unchanged data")
+    return {"parent_corpus": parent, "restart_data_iterator": True}
+
+
 def run(args: argparse.Namespace) -> None:
+    if args.expand_from_corpus and not args.extend_from:
+        raise ValueError("--expand-from-corpus requires --extend-from")
     corpus = load_corpus(args.manifest, args.records)
     receipt = None
     if args.intake_receipt:
@@ -137,9 +152,16 @@ def run(args: argparse.Namespace) -> None:
                            if key not in {"max_steps", "code_revision", "extension"}}
         current_config = {key: value for key, value in run_record.items()
                           if key not in {"max_steps", "code_revision"}}
+        transition = {}
+        if args.expand_from_corpus:
+            transition = expansion_metadata(previous, run_record, args.expand_from_corpus)
+            for field in ("corpus_fingerprint", "intake_receipt"):
+                original_config.pop(field)
+                current_config.pop(field)
         if original_config != current_config:
             raise ValueError("extension requires the same training inputs, software and precision")
         run_record["extension"] = {
+            **transition,
             "source_code_revision": previous["code_revision"],
             "checkpoint_step": step,
             "scheduler": "restored state with extended total step count",
@@ -220,6 +242,7 @@ def run(args: argparse.Namespace) -> None:
             output_dir=str(args.output),
             max_length=args.max_length,
             max_steps=args.max_steps,
+            ignore_data_skip=bool(args.expand_from_corpus),
             per_device_train_batch_size=1,
             per_device_eval_batch_size=1,
             gradient_accumulation_steps=args.accumulation,
@@ -269,6 +292,7 @@ def main() -> int:
     parser.add_argument("--rank", type=positive, default=8)
     parser.add_argument("--learning-rate", type=float, default=0.0001)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--expand-from-corpus", metavar="PARENT_COLAB_SHA256")
     continuation = parser.add_mutually_exclusive_group()
     continuation.add_argument("--resume", action="store_true")
     continuation.add_argument("--extend-from", type=Path, metavar="CHECKPOINT")
