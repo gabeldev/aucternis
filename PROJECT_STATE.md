@@ -70,3 +70,6 @@ crossings. The subsequent 41-pair candidate has not been trained.
 [Second panel](docs/adapter-panel.md#second-frozen-panel) completed with
 the 41-pair focused adapter. One of 100 qualified and no new case crossed
 the threshold. The goal remains open.
+
+The [historical screen](docs/historical-alignment.md) added one English
+training candidate after panel two. The 42-pair bundle is untrained.

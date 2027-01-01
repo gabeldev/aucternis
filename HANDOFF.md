@@ -104,3 +104,7 @@ The [second frozen panel](docs/adapter-panel.md#second-frozen-panel) is
 complete. The L4 is disconnected. Keep the 15 sealed records separate.
 Retain the blind ratings and dashboard classes privately. Check modality,
 temporal scope and action verbs before another independent evaluation.
+
+See [historical alignment](docs/historical-alignment.md). The private
+42-pair export passed intake and tokenization. Do not treat OCR matches
+as approved pairs. Keep the 15 sealed cases and both panels excluded.
