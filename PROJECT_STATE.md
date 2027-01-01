@@ -12,7 +12,10 @@ Human-edit provenance, rights, privacy and PT-BR coverage remain open gates.
 AUC-105 stays blocked. The rights intake follow-up verified three genuine
 historical English author revisions within one source family, but zero
 PT-BR revisions are fully cleared, three provisional controls remain
-unassigned, and no final bilingual corpus is approved.
+unassigned. A subsequent technical-source round found eleven actual PT-BR
+human-edited candidates spanning three candidate source families; historical
+text licenses support scoped research with conditions. All remain unassigned;
+no final bilingual corpus is approved.
 
 Local verification identified Python 3.11, 15.8 GiB installed RAM, and an NVIDIA
 RTX 3050 Laptop GPU with 6 GiB VRAM. GitHub write access and public Hugging Face

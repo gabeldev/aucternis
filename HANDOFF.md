@@ -26,6 +26,13 @@ coordination only; not a frozen training release. No new GPU launch, Colab
 transfer or corpus publication; obtain rights-cleared PT-BR pairs and disjoint
 author/editor/document/source-family components in both languages first.
 
+The [technical PT-BR intake](data/candidates/auc102/technical/INTAKE_STATUS.md)
+now has eleven genuine candidates across three prospective source groups.
+The local private review bundle is not a dataset release or Colab export.
+Audit English provenance, cross-family independence, SA conditions and
+per-record decisions before grouping the final bilingual pilot; preserve
+sealed records and avoid any upload by Dotti.
+
 The identity and 9B smoke results are in results/smoke-1. Use the commands in
 docs/reproduce.md to repeat them. To unblock the 12-step training pilot, obtain
 a rights-reviewed human-reference data release and confirm available Colab GPU
