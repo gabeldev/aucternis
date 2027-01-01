@@ -20,6 +20,7 @@ selected paragraphs, which also received a manual scope check.
 | [CPython documentation](https://docs.python.org/3/license.html) | 1 | Documentation under PSF terms. Both changed-line attributions were linked to GitHub contributor accounts. Retain license and notice. |
 | [Software Carpentry](https://swcarpentry.github.io/python-novice-inflammation/) | 2 | CC BY 4.0 instructional material. The Git blame records do not resolve both sides to contributor accounts. Establish individual provenance separately. |
 | [The Turing Way](https://book.the-turing-way.org/) | 2 | [CC BY 4.0 prose](https://github.com/the-turing-way/the-turing-way/blob/main/LICENSE.md). Both changed-line attributions were linked to GitHub contributor accounts. Keep the full attribution and license notice with any approved copy. |
+| [The Rust Programming Language](https://doc.rust-lang.org/book/) | 1 | A 2018 accepted community copyedit of original project documentation. MIT and Apache license files and the project copyright notice are identical between both states. Use the repository text under MIT and retain its notices. |
 
 No contributor-account ID was shared between the confirmed line attributions
 in these families. That check covers the changed lines only. It does not
@@ -27,6 +28,21 @@ resolve authorship of surrounding paragraphs, alias accounts, copied
 material, or possible relationships between these communities. Treat every
 source family as indivisible and resolve any shared source or contributor
 before split allocation.
+
+A follow-up mapped the entire extracted paragraphs on both sides of all six
+English pairs to source-line history, including one additional contributor in
+each of The Turing Way and Software Carpentry. Institutional and project rosters
+corroborate named contributors, and the Rust book prose author and the editor's
+pull request were tied to the exact historical states. The editor's commit is
+unsigned. The public review, corresponding edit and acceptance predate 2022.
+Retain Software Carpentry as a reserve while checking The Turing Way for source
+and contributor independence. The communities have documented connections.
+CPython, the Rust book and The Turing Way are the primary English candidate
+families pending cross-language and legacy comparison and release review.
+[Python developer guide](https://devguide.python.org/core-team/motivations/),
+[Rust project roster](https://rust-lang.org/governance/teams/lang/),
+[The Turing Way contributors](https://book.the-turing-way.org/afterword/contributors/all-contributors/),
+[Carpentries community post](https://carpentries.org/blog/2023/08/celebrating-carpentries-workbench/).
 
 ## Brazilian Portuguese
 
@@ -92,8 +108,8 @@ record with the scoped cloud copy.
 [Brazilian copyright law](https://www.planalto.gov.br/ccivil_03/leis/l9610.htm),
 [Google Terms of Service](https://policies.google.com/terms).
 
-Nine editorially plausible pairs were reconstructed across five families
-(five English repository pairs, two PT-BR localization edits, and two
+Ten editorially plausible pairs were reconstructed across six families
+(six English repository pairs, two PT-BR localization edits, and two
 Brazilian printed variants). One additional UFPA course pair remains an
 exact revision candidate with unresolved rights. These counts are leads
 only. The current result
