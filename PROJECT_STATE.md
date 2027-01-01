@@ -50,3 +50,6 @@ the reference adapter after the [three-way comparison](results/qlora-pilot-1/BIL
 
 The [prose pilot](results/qlora-pilot-1/PROSE.md) restored step 16 and
 ended at step 32 with 37 training pairs. Keep step 16 as reference.
+
+The AUC-106 rough-draft follow-up on step 32 is complete. Both editing
+instructions changed 2/6 drafts. See [controls](results/qlora-pilot-1/PANGRAM_CONTROLS.md).

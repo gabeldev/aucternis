@@ -55,3 +55,6 @@ CPU preflight and the 12-step L4 run completed. See
 
 Codex and Dotti, codex/prose-revisions, 2027-01-01. Private prose continuation
 and six generated controls. Broader provenance work remains under AUC-102.
+
+AUC-106 rough-draft panel complete on codex/prose-transfer. Dotti retains
+the broader independent detector audit. See the aggregate controls report.
