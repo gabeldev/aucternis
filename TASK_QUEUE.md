@@ -61,3 +61,7 @@ the broader independent detector audit. See the aggregate controls report.
 
 [AUC-114](https://github.com/gabeldev/aucternis/issues/32) completed on
 codex/revision-briefs with [blind fidelity review](docs/revision-briefs.md).
+
+[AUC-115](https://github.com/gabeldev/aucternis/issues/34) completed the
+[first 100-case panel](docs/adapter-panel.md) on codex/adapter-100.
+The 95/100 target remains open.

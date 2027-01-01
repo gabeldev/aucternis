@@ -1,0 +1,108 @@
+# AUC-115 bilingual adapter evaluation
+
+## Fixed design
+
+Evaluate a single trained adapter on 100 new, privately held GPT scenarios.
+Each language has 17 narratives, 17 simulated news reports and 16 arguments.
+The primary outcome requires at least 95 of 100 outputs with a substantive
+edit, preserved facts and Pangram Human share of at least 90% each.
+The dashboard is a measurement against known machine provenance. It provides
+no evidence of actual human authorship. Do not use scores as training data.
+
+Use the first generation for each case. Keep the original denominator for
+missing, truncated, copied, repeated, uncertain and unmeasured outputs.
+Review the prose before revealing detector labels. Compare actors, actions,
+negation, order, quantities, attributions, qualifications, voice and
+conditions against each draft. Record the reason for each judgment. Mark
+unsupported claims or lost facts as changed and ambiguous scope as uncertain.
+A normalized token comparison filters superficial copies before counting.
+Report successes and failures by language and genre. Keep private case notes
+separate from aggregates. Report original draft scores separately so a high
+initial score cannot be attributed to editing.
+
+## Data and setup
+
+The [reservation](https://github.com/gabeldev/aucternis/issues/34#issuecomment-8275306603)
+predates training. The panel SHA-256 is
+`765a82dc33fc2399cf3b6e1984c66db5231fe6f0e80361f2a1b394df2e6aa647`.
+The maximum trigram containment was 0.067 against the release, expanded
+comparison, rough controls and other new cases. An additional check against
+the earlier six prose controls raised the overall maximum to 0.075.
+
+Two new historical edits bring the private pilot to 39 training pairs
+(26 Portuguese, 13 English). Four validation pairs and 15 sealed cases
+remain separate. Dotti checked consecutive revisions and Codex checked
+the selected passages and context. Registered accounts and dates support
+historical editorial activity with incomplete individual attribution.
+Attribution and revision links accompany the private training bundle.
+
+- [Portuguese plot synopsis](https://pt.wikipedia.org/w/index.php?diff=63644841&oldid=62631215)
+  revises pronouns and syntax in the paragraph about the trip to Recife.
+- [English editorial essay](https://en.wikipedia.org/w/index.php?diff=410049834&oldid=354758842)
+  keeps the case-by-case judgment in the last paragraph while dropping a
+  rhetorical appeal to common sense. Exclude neighboring scope changes.
+
+Exclude the previously reviewed lexical substitution and the football edit
+that imposes an unstated shot order. No further redistribution is approved.
+
+The training bundle SHA-256 is
+`94d29cc25a4a27d6dcafb7e39ee929be749da802f70a79878c379d0a83014b07`.
+Continue from step 16 to 36 on Colab L4 using the original software pins
+and training code at `26f340f2b2f1a03d50c3f5f4cfc911dd901dcd5f`.
+Use one direct editing instruction per language with fixed order, left
+padding, batches of five, greedy decoding, seed 42, thinking off, KV cache
+on and a 384-token output limit. Preserve exact instructions and hashes
+alongside the outputs in private storage.
+
+## Observed results
+
+The L4 completed step 36 after 20 additional optimizer steps, 19 with
+positive learning rates. Validation loss was 0.081520 on the same four
+examples (previously 0.076574 at step 32). The first evaluation invocation
+failed a stale path assertion before generation. After correcting the run
+directory and checkpoint number, all 100 first generations reached EOS.
+
+- Adapter SHA-256 `91dc50639dc22e08ada622dfc987485ba8a0382506f252a765280ba9f0612efc`
+- Settings SHA-256 `9ff9f380ab740ea72976a52f08291a0945e1ea7917509306ebb4c7873c6b779b`
+
+Pangram 4.2 classified 11 original GPT drafts and 16 outputs as entirely
+human. One output was entirely AI-assisted and 81 were entirely AI.
+Two revisions fell below the 50-word minimum and stayed unmeasured.
+The dashboard used 168 credits (2557 to 2389), reusing the original
+measurements for exact copies. The service warns of reduced accuracy
+on short texts. Dotti, an AI reviewer, assessed all 70 altered pairs
+without detector labels. No human adjudication was performed.
+
+| Group | Cases | Exact copies | Original ≥90% | Output ≥90% | Qualified |
+|---|---:|---:|---:|---:|---:|
+| EN argument | 16 | 9 | 0 | 1 | 1 |
+| EN narrative | 17 | 8 | 0 | 0 | 0 |
+| EN news | 17 | 7 | 0 | 0 | 0 |
+| PT-BR argument | 16 | 3 | 0 | 2 | 1 |
+| PT-BR narrative | 17 | 2 | 3 | 4 | 1 |
+| PT-BR news | 17 | 1 | 8 | 9 | 7 |
+| Total | 100 | 30 | 11 | 16 | 10 |
+
+The adapter failed the 95/100 requirement. Of 70 alterations, eight
+changed punctuation alone, ten changed meaning and eleven were uncertain.
+Of the 41 remaining edits, 30 fell below the cutoff and one was too short.
+Seven qualifying edits already met the detector cutoff before editing.
+Only three newly crossed it. One of these involved just one lexical
+substitution and punctuation. Excluding this borderline case leaves at
+most nine qualifying outputs. No case selection or retry was used.
+
+The two clearer new crossings condensed a concession without dropping the
+weekly rehearsal frequency and joined clauses while retaining a sports
+report's sequence. High detector scores also occurred with an unsupported
+change from collective to individual action. Other failures converted an
+offer into a guarantee and availability into actual use. Digit matching
+missed all ten meaning changes. Median word sequence similarity to the
+draft was 0.928 among faithful lexical edits, 0.901 among changed-meaning
+edits and 0.807 among uncertain edits. Similarity alone cannot resolve
+these distinctions. Counts by genre are descriptive and scenarios are
+short. No causal inference about training follows from this single arm.
+
+Keep step 16 as reference. Prioritize verified substantial rewrites and
+independent checks of modality and attribution before another full test.
+Treat these 100 drafts as spent for prospective validation. Keep all
+detector observations outside training and model selection.
