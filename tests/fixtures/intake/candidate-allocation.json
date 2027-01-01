@@ -1,0 +1,46 @@
+{
+  "status": "CANDIDATE_ONLY",
+  "publicly_releasable_records": 0,
+  "approved_training_records": 0,
+  "works": [
+    {
+      "source_id": "en-train",
+      "author_id": "author-en-train",
+      "document_id": "doc-en-train",
+      "language": "en",
+      "split": "train",
+      "sha256": "12244ff456f603d0df96f6dd08fed76fcefa2e55325ea5fa0cd789ff962875b6"
+    },
+    {
+      "source_id": "en-validation",
+      "author_id": "author-en-validation",
+      "document_id": "doc-en-validation",
+      "language": "en",
+      "split": "validation",
+      "sha256": "5e1c29ba1ddba19dafbf07135a4f1cf9f76d3b37664a30b7c2c279464e25afce"
+    },
+    {
+      "source_id": "pt-train",
+      "author_id": "author-pt-train",
+      "document_id": "doc-pt-train",
+      "language": "pt",
+      "split": "train",
+      "sha256": "5b682d2b36e4b3c1987c2b5767d3c9009137636856590d78d7521883b20366ed"
+    },
+    {
+      "source_id": "pt-validation",
+      "author_id": "author-pt-validation",
+      "document_id": "doc-pt-validation",
+      "language": "pt",
+      "split": "validation",
+      "sha256": "30e63bff7dd682c65467cbafbc48eac6a819bd1ce2910080403693145d7462fe"
+    }
+  ],
+  "external_test_candidates": {
+    "en": 1,
+    "pt": 1,
+    "records_approved": 0,
+    "content_sealed": true,
+    "identity_verified": false
+  }
+}

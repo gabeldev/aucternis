@@ -1,8 +1,4 @@
-"""Verify the deliberately unapproved AUC-102 source allocation offline.
-
-From the Aucternis checkout: python data/candidates/auc102/check_candidate.py.
-This checks metadata and fail-closed behavior only, not actual text rights.
-"""
+"""Verify an unapproved synthetic allocation and its rejection offline."""
 
 import json
 from collections import Counter
