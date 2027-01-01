@@ -75,3 +75,8 @@ The private step 32 run and prose controls are saved. GPU disconnected.
 See [prose pilot](results/qlora-pilot-1/PROSE.md) for admission caveats.
 Reconcile the remaining Dotti candidates and verify regional variety,
 legacy overlap and historical license evidence before expanding further.
+
+AUC-106 follow-up saved both six-case inference panels privately and
+disconnected the runtime. Use the paired summary helper for future reviews.
+Check modality and scope independently of digit agreement. The 90% goal
+remains unmet. Avoid reusing these drafts as independent evidence.
