@@ -38,3 +38,30 @@ def test_count_only_the_training_span():
 def test_ambiguous_boundaries(source):
     with pytest.raises(ValueError):
         bounded_excerpt(source, "Begin", "End")
+
+def test_changed_span_split_merge_and_stable_offsets():
+    from aucternis.alignment import changed_spans
+
+    original = BASE.split()
+    revised = original[:30] + ["replacement"] * 9 + original[39:]
+    single = ["header", BASE, "footer"]
+    split = ["header", " ".join(revised[:25]), " ".join(revised[25:]), "footer"]
+    (forward,) = changed_spans(single, split)
+    (reverse,) = changed_spans(split, single)
+    assert forward.before == reverse.after == (1, 2)
+    assert forward.after == reverse.before == (1, 3)
+    assert forward.edited_words == reverse.edited_words == 9
+    assert "private" not in repr(forward)
+
+
+def test_span_exclusions_and_no_padding():
+    from aucternis.alignment import changed_spans
+
+    revised = " ".join(["changed"] * 12 + BASE.split()[12:])
+    assert not changed_spans([BASE], [revised, ""])
+    assert not changed_spans([BASE + " 13 13"], [revised + " 13 14"])
+    assert not changed_spans([BASE, "brief"], [BASE, "another short text"])
+    assert not changed_spans([BASE], [EDIT])
+    assert not changed_spans([BASE], [BASE, revised])
+    assert not changed_spans([BASE], [BASE.upper()])
+    assert not changed_spans([BASE], [" ".join(BASE.split()[i:i+12]) for i in range(0, 60, 12)])
