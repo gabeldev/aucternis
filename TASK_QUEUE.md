@@ -72,3 +72,6 @@ development cases separate from future confirmation.
 
 AUC-115 completed a second 100-case panel on codex/new-panel. The next
 development work needs substantial fact-preserving revisions in both languages.
+
+AUC-115 historical alignment on codex/long-form added a reviewed English
+pair. Long Brazilian and contemporary bilingual revisions remain scarce.
