@@ -30,6 +30,19 @@ before split allocation.
 
 ## Brazilian Portuguese
 
+- **Kubernetes SIG Docs.** Recovered two PT-BR prose revisions from the
+  original 2021 localization review and checked that both revised paragraphs
+  survived in the accepted merge. The before and after passages are already
+  in PT-BR. Retain localized prose as a distinct genre and group it with
+  Kubernetes upstream content. The historical draft and revision license
+  files match and specify CC BY 4.0. The accepted merge changes formatting
+  in the license without changing the grant. Git blame records resolve the
+  changed lines to contributor accounts, and the merged review includes
+  pre-publication editorial discussion and the CNCF CLA status. The edits
+  concern grammar and sentence structure. Keep the attribution and license
+  notices with any scoped cloud copy. No final split allocation was made.
+  [Reviewed localization](https://github.com/kubernetes/website/pull/29645),
+  [documentation localization process](https://kubernetes.io/docs/contribute/localization/).
 - **Os Sertões.** Compared title pages and two complete geography passages
   directly in the 1902 printing and the 1905 corrected Laemmert edition, the
   last published in the writer's lifetime. Two small spelling and
@@ -40,10 +53,12 @@ before split allocation.
   and modern apparatus. The evidence establishes the named author, publication
   history and human editorial period. It does not identify the individual
   responsible for each typeset change. Treat both as one historical family
-  pending independent scope and provenance review.
+  pending independent scope and provenance review. A separate facsimile
+  shows named handwritten corrections from the same source family, but
+  it does not tie the two sampled typeset variants to that hand.
   [1902 facsimile](https://commons.wikimedia.org/wiki/File:Euclides_da_Cunha_-_Os_Sert%C3%B5es_(1902).pdf),
   [1905 BBM catalog and facsimile](https://digital.bbm.usp.br/handle/bbm/5351),
-  [historical edition study](https://www.filologia.org.br/viicnlf/anais/caderno09-05.html).
+  [annotated-facsimile evidence](https://www.academia.org.br/abl/media/ciclo.pdf#page=45).
 - **Iracema.** Visually verified the 1865 first-edition title page in the
   National Library scan. The Casa de Rui Barbosa record gives 1870 based on
   the date of the postscript. The file request timed out, so the second
@@ -77,10 +92,11 @@ record with the scoped cloud copy.
 [Brazilian copyright law](https://www.planalto.gov.br/ccivil_03/leis/l9610.htm),
 [Google Terms of Service](https://policies.google.com/terms).
 
-Seven editorially plausible pairs were reconstructed across four families
-(five English repository pairs and two Brazilian printed variants).
-An eighth pair, from the UFPA course, remains an exact revision candidate
-with unresolved rights. These counts are leads only. The current result
+Nine editorially plausible pairs were reconstructed across five families
+(five English repository pairs, two PT-BR localization edits, and two
+Brazilian printed variants). One additional UFPA course pair remains an
+exact revision candidate with unresolved rights. These counts are leads
+only. The current result
 does not establish an independent approved edit in every language and
 split, and AUC-105 remains on hold. No Colab upload or GPU run occurred
 during this check.
