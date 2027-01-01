@@ -23,5 +23,5 @@ Training used Torch 2.14.1+cu130, Transformers 5.24.1, TRL 1.21.0,
 PEFT 0.22.0, bitsandbytes 0.51.0, Accelerate 1.16.0, Datasets 4.8.5
 and Jinja2 3.1.6. Checkpoints 8 and 12, the 43,345,464-byte adapter,
 run metadata and metrics were verified in private Drive before disconnecting
-the runtime. The validation loss covers four technical copyedits. Resume,
-matched base comparison and sealed evaluation are outstanding.
+the runtime. The validation loss covers four technical copyedits. See the
+[checkpoint continuation and sealed comparison](CONTINUATION.md).

@@ -24,6 +24,9 @@ The RunPod balance was checked in the console and no pod was provisioned.
 The private Drive upload and Colab CPU preflight passed. The first pilot
 completed 12 optimizer steps on an NVIDIA L4 with checkpoints and an adapter
 saved privately. See [observed results](results/qlora-pilot-1/README.md).
+The continuation restored checkpoint 12, completed step 16 and evaluated
+the resulting adapter and the base on the two sealed pairs under identical
+generation settings. See [paired results](results/qlora-pilot-1/CONTINUATION.md).
 Dotti received the repository and the
 owner authorized the corpus provenance and editorial rubric tasks without GPU.
 
