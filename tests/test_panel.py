@@ -92,3 +92,35 @@ def test_panel_rejects_duplicate_text_even_with_new_digest():
     altered = DATA.replace(b"Private draft 98", b"Private draft 99!")
     with pytest.raises(ValueError, match="composition"):
         audit(altered, hashlib.sha256(altered).hexdigest(), [])
+
+
+def test_dashboard_classes_are_not_numerical_scores():
+    rows = [
+        observed(0, human_pct=None, dashboard_label="AI"),
+        observed(1, human_pct=None, dashboard_label="Human"),
+        observed(2, original_human_pct=90),
+        observed(3, original_human_pct=89.99),
+        observed(4, original_label="AI"),
+        observed(5, original_label="Human"),
+        observed(6, output="Private draft 6", original_label="AI"),
+        observed(7, fidelity="changed", original_human_pct=0),
+        observed(8, human_pct=None, dashboard_label="AI-assisted"),
+    ]
+    report = audit(DATA, SHA, rows)
+    assert report["counts"] == {
+        "non_human_label": 2,
+        "unmeasured": 1,
+        "pass": 4,
+        "copy": 1,
+        "changed": 1,
+        "missing": 91,
+    }
+    assert report["qualifying_by_baseline"] == {
+        "crossed": 1,
+        "already_high": 1,
+        "from_non_human_label": 1,
+        "unknown": 1,
+    }
+    assert rows[0].human_pct is None
+    with pytest.raises(ValueError):
+        observed(0, original_human_pct=float("nan"))

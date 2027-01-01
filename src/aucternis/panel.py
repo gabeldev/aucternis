@@ -33,6 +33,9 @@ class Observation(BaseModel):
     fidelity: Literal["preserved", "changed", "uncertain", "unreviewed"]
     reason: str = Field(pattern=r"\S")
     human_pct: float | None = Field(ge=0, le=100, allow_inf_nan=False)
+    dashboard_label: Literal["AI", "AI-assisted", "Human"] | None = None
+    original_human_pct: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+    original_label: Literal["AI", "AI-assisted", "Human"] | None = None
 
 
 def words(text: str) -> tuple[str, ...]:
@@ -65,6 +68,7 @@ def audit(raw: bytes, expected_sha256: str, rows: Iterable[Observation]) -> dict
         raise ValueError("mixed conditions")
     outputs = Counter(words(r.output) for r in results.values())
     totals = Counter()
+    qualifying = Counter()
     groups = {f"{lang}/{genre}": Counter() for lang, genre in expected}
     for case, draft in by_id.items():
         result = results.get(case)
@@ -79,14 +83,27 @@ def audit(raw: bytes, expected_sha256: str, rows: Iterable[Observation]) -> dict
         elif result.fidelity != "preserved":
             outcome = result.fidelity
         elif result.human_pct is None:
-            outcome = "unmeasured"
+            outcome = (
+                "non_human_label"
+                if result.dashboard_label in ("AI", "AI-assisted")
+                else "unmeasured"
+            )
         else:
             outcome = "pass" if result.human_pct >= 90 else "below"
+        if outcome == "pass":
+            if result.original_human_pct is not None:
+                baseline = "already_high" if result.original_human_pct >= 90 else "crossed"
+            elif result.original_label in ("AI", "AI-assisted"):
+                baseline = "from_non_human_label"
+            else:
+                baseline = "unknown"
+            qualifying[baseline] += 1
         totals[outcome] += 1
         groups[f"{draft.language}/{draft.genre}"][outcome] += 1
     failures = 100 - totals["pass"]
     return dict(
         counts=dict(totals),
+        qualifying_by_baseline=dict(qualifying),
         groups={k: dict(v) for k, v in groups.items()},
         failures=failures,
         meets_target=failures <= 5,
