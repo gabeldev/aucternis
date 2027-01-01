@@ -106,3 +106,35 @@ Keep step 16 as reference. Prioritize verified substantial rewrites and
 independent checks of modality and attribution before another full test.
 Treat these 100 drafts as spent for prospective validation. Keep all
 detector observations outside training and model selection.
+
+## Follow-up on training supervision
+
+Tokenize the original and reference separately without special tokens.
+Align token IDs using Python SequenceMatcher with autojunk disabled.
+Of 1,950 reference tokens in the 39 training pairs, 1,781 matched an
+ordered source span (91.3%). The corresponding totals were 1,161/1,241
+for Portuguese and 620/709 for English. In 27 of 39 pairs, at least 90%
+of reference tokens matched. The previous training prompt also allowed
+unchanged output. These observations motivate a controlled comparison.
+They do not establish the cause of the generation failures.
+
+Use two fresh runs with the same data, seed, optimizer and number of
+steps. Both use the publication instruction from the 100-case panel.
+
+- `--supervision publication` trains on the full assistant completion.
+- `--supervision focused` keeps insertions, replacements, the next token
+  after each change, every eighth token of each matched span and the
+  assistant suffix. For a trailing deletion the suffix teaches the stop.
+  A target with no selected content retains its final token.
+- The default `copyedit` keeps the previous instruction and format.
+  Checkpoints cannot be resumed across supervision modes.
+
+The local tokenizer check used Transformers 5.24.1, the Qwen template
+and the label-building function from TRL 1.21.0. The longest sequence
+was 395 tokens. Across the training split, full supervision retained
+2,028 positions including suffixes and focused supervision retained 510.
+Both modes retained 298 validation positions with identical inputs.
+The CUDA entry point checks prepared labels against the intended mask
+before training. Compare full validation loss and independently judged
+edits, since training losses have different denominators. A possible
+failure is over-editing through loss of useful copying behavior.
