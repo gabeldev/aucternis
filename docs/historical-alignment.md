@@ -67,3 +67,74 @@ version URLs privately. Maximum trigram containment against available
 splits and panels was zero. The four legacy exports were unavailable.
 Retain as a light-edit candidate only. The 42-pair bundle is unchanged.
 No detector or GPU was used.
+
+## Reverse drafts, development only
+
+Issue #34. A private sidecar adds 12 GPT inputs (5 pt-BR, 7 en)
+to 42 train pairs with four unchanged validation pairs. All six
+language and genre cells are represented. The targets are reused
+human texts. No human is claimed to have edited these inputs.
+The source IDs and notices remain in the private bundle.
+
+Codex checked drafts against full references. Dotti checked six
+proposition summaries, flagged medal scope and a possible inferred
+motive. Omit the medal example and an ambiguous narrative, narrow the
+telecom wording to the stated offer. Historical spelling and short
+passages remain domain risks. No blanket clearance of unseen archives.
+The maximum normalized trigram Jaccard was 0.00991 rounded up against
+152 comparison strings including sealed texts, validation, development
+and serialized panel rows. This cannot detect all semantic overlap.
+
+Pass --drafts and --drafts-sha256 together with a verified intake receipt.
+Private sidecar SHA256 a56aa3262bfe5cc8326a2334511540908429f10a211391d264d660cf5d770547.
+The receipt covers the parents only. Review of derivative rights, meaning,
+privacy and external holdouts must precede signing off the sidecar.
+The loader rejects changes to the target, repeated parents, held-out
+parents, unapproved sources, digest mismatch and lost anchors.
+
+Compare fresh focused QLoRA runs, 20 steps each, seed 42, same model,
+greedy decoding and 12 development drafts. CPU tokenizer preflight
+found 575 vs 1192 focused labels per pass, 298 validation labels,
+maximum length 395 of 512. Fixed steps do not equate supervised tokens.
+Report copies, structural change and factual errors before any new panel.
+
+### Matched development results
+
+Both fresh Qwen3.5-9B NF4 runs completed on L4 with code b8c3076.
+The unchanged publication prompt, greedy decoding, no thinking, seed 42,
+left padding, six per batch and 384 new tokens were used in both arms.
+The earlier 12 development inputs yielded 6 vs 10 lexical edits.
+An additional development set was frozen before output inspection
+(SHA256 c6ccabfffd40fbe3608bc3ce167e46d51e7be8801297061542a5239b34c20241).
+It includes two fresh GPT scenarios per genre per language, 56–61 words,
+maximum trigram containment 0.0878 rounded up across 491 prior strings
+and within the set. Legacy gaps still apply. All 24 fresh outputs finished.
+
+| Inputs | Seconds | Validation loss | Exact | Punctuation | Lexical | Preserved lexical | Changed | Uncertain |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 42 | 108.06 | 0.16563 | 5 | 0 | 7 | 6 | 1 | 0 |
+| 54 | 104.62 | 0.21334 | 3 | 1 | 8 | 4 | 3 | 1 |
+
+Adapter SHA256 in table order
+
+- ef7f224c9f4e1241f9990d8a13ad29060c527c752be6b8d2fb0e3c1970addbc8
+- 0d93215272372072fe92a56562f4d3e83a8af2ea75d45ac54c5a285b54e21d1a
+
+Dotti reviewed the 15 unique changes blind to condition and detector.
+This AI review found no substantial improvements. In Portuguese both
+edited five lexically, with five versus three preserved. In English
+two versus three were lexical and only one each was preserved.
+In case 10 the control moved attribution intact while the augmented
+model converted possible survey membership to a possible production
+date. Both lost tentative wording and placement in case 12. Augmented
+case 5 narrowed distribution to sending, judged uncertain.
+
+Pangram web measured 12 original texts and 15 unique edits, 27 credits.
+Only case 3 received Human, with 100% in both original and augmented
+segments. Control copied it. Augmented dropped explicit attribution
+to a notice, so neither qualifies. All other measured labels were AI.
+Zero new crossings and zero qualifying edits in either arm. Do not
+promote either to confirmation. Additional edit coverage did not
+produce additional faithful edits here. Test longer contemporary
+aligned inputs with explicit preservation of attribution, scope and
+uncertainty before a new independent panel. Never select on detector output.

@@ -133,3 +133,36 @@ def test_colab_bundle_leaves_test_and_evidence_out_of_training(reviewed, tmp_pat
     changed = load_corpus(manifest, records)
     with pytest.raises(ValueError, match="bundle does not match"):
         verify_colab_bundle(changed, corpus.fingerprint, receipt_path)
+
+@pytest.mark.parametrize("case", [
+    "ok", "digest", "bundle", "duplicate", "test", "validation", "repeat", "review", "target",
+])
+def test_model_drafts(reviewed, tmp_path, case):
+    import hashlib
+
+    from aucternis.drafts import augment
+
+    corpus, _ = reviewed
+    draft = dict(parent="train-en", original="Another way of saying it", generator="fixture",
+                 provenance="model", review="meaning-rights-privacy-checked")
+    if case in ("test", "validation"):
+        draft["parent"] = case + "-en"
+    if case == "duplicate":
+        draft["original"] = "TEST/en old"
+    if case == "target":
+        draft["reference"] = "injected"
+    if case == "review":
+        draft.pop("review")
+    path = tmp_path / "drafts.json"
+    path.write_text(json.dumps({
+        "bundle_sha256": "bad" if case == "bundle" else corpus.fingerprint,
+        "drafts": [draft] * (2 if case == "repeat" else 1),
+    }))
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if case == "ok":
+        rows = augment(corpus, path, digest)
+        assert len(rows) == 1 and rows[0]["completion"][0]["content"] == "train/en new"
+        assert corpus.records[0].original == "train/en old"
+    else:
+        with pytest.raises(ValueError):
+            augment(corpus, path, "bad" if case == "digest" else digest)

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .cli import positive
 from .corpus import Corpus, Record, load_corpus
+from .drafts import augment
 from .editing import messages
 from .intake import verify_colab_bundle
 from .supervision import publication_messages, tokenized_example, verify_labels
@@ -84,7 +85,14 @@ def run(args: argparse.Namespace) -> None:
     train, validation = training_rows(
         corpus, require_test=receipt is None, publication=publication
     )
-    stats = {"training": len(train), "validation": len(validation), **corpus.statistics()}
+    extra = {}
+    if args.drafts is not None or args.drafts_sha256 is not None:
+        if not (args.drafts and args.drafts_sha256 and receipt and publication):
+            raise ValueError("drafts require digest, verified bundle and publication prompts")
+        derived = augment(corpus, args.drafts, args.drafts_sha256)
+        train.extend(derived)
+        extra = {"model_drafts": len(derived), "drafts_sha256": args.drafts_sha256}
+    stats = {**extra, "training": len(train), "validation": len(validation), **corpus.statistics()}
     if publication:
         stats["supervision"] = args.supervision
     if receipt:
@@ -118,6 +126,7 @@ def run(args: argparse.Namespace) -> None:
     bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
     dtype = torch.bfloat16 if bf16 else torch.float16
     run_record = {
+        **extra,
         "corpus_fingerprint": corpus.fingerprint,
         "model": args.model,
         "revision": args.revision,
@@ -308,6 +317,8 @@ def run(args: argparse.Namespace) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--drafts", type=Path)
+    parser.add_argument("--drafts-sha256")
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--records", required=True, type=Path)
     parser.add_argument("--fingerprint", required=True)
