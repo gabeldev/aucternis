@@ -78,5 +78,8 @@ legacy overlap and historical license evidence before expanding further.
 
 AUC-106 follow-up saved both six-case inference panels privately and
 disconnected the runtime. Use the paired summary helper for future reviews.
-Check modality and scope independently of digit agreement. The 90% goal
-remains unmet. Avoid reusing these drafts as independent evidence.
+Check modality and scope independently of digit agreement.
+
+[AUC-114](docs/revision-briefs.md) reused the six controls. The L4 session
+ended after saving four private panels. Only one base edit met both
+criteria. For replication, freeze a single brief and reserve fresh prose.
