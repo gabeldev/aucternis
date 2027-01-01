@@ -88,3 +88,7 @@ AUC-115 completed the [100-case evaluation](docs/adapter-panel.md).
 The L4 was released. Preserve the private adapter, blind judgments and
 15 sealed records. Review the Lobato and James edition candidates before
 admission. Use fresh independent cases for any future confirmation.
+
+The AUC-115 follow-up adds two opt-in supervision modes. The local
+tokenization and label checks passed. Keep evaluation on the full
+reference and do not mix modes within a checkpoint lineage.

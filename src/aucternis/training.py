@@ -11,6 +11,7 @@ from .cli import positive
 from .corpus import Corpus, Record, load_corpus
 from .editing import messages
 from .intake import verify_colab_bundle
+from .supervision import publication_messages, tokenized_example, verify_labels
 
 
 def last_complete_checkpoint(output: Path) -> Path | None:
@@ -22,7 +23,9 @@ def last_complete_checkpoint(output: Path) -> Path | None:
     return max(completed)[1] if completed else None
 
 
-def training_rows(corpus: Corpus, *, require_test: bool = True) -> tuple[list[dict], list[dict]]:
+def training_rows(
+    corpus: Corpus, *, require_test: bool = True, publication: bool = False
+) -> tuple[list[dict], list[dict]]:
     splits: dict[str, list[dict]] = {"train": [], "validation": []}
     for record in corpus.records:
         if record.split not in splits:
@@ -30,7 +33,10 @@ def training_rows(corpus: Corpus, *, require_test: bool = True) -> tuple[list[di
         source = corpus.manifest.sources[record.source_id]
         if not source.research_training_approved or record.reference_provenance != "human":
             raise ValueError(f"{record.id}: training and validation require approved human targets")
-        splits[record.split].append(to_example(record))
+        example = to_example(record)
+        if publication:
+            example["prompt"] = publication_messages(record.original, record.language)
+        splits[record.split].append(example)
     if any(not rows for rows in splits.values()):
         raise ValueError("training requires nonempty train and validation splits")
     if require_test and not any(
@@ -74,8 +80,13 @@ def run(args: argparse.Namespace) -> None:
         raise ValueError("--revision must be a full Hugging Face commit SHA")
     if args.code_revision and re.fullmatch(r"[0-9a-f]{40}", args.code_revision) is None:
         raise ValueError("--code-revision must be a full project commit SHA")
-    train, validation = training_rows(corpus, require_test=receipt is None)
+    publication = args.supervision != "copyedit"
+    train, validation = training_rows(
+        corpus, require_test=receipt is None, publication=publication
+    )
     stats = {"training": len(train), "validation": len(validation), **corpus.statistics()}
+    if publication:
+        stats["supervision"] = args.supervision
     if receipt:
         stats["original_corpus_fingerprint"] = receipt.original_corpus_fingerprint
     print(json.dumps(stats))
@@ -127,6 +138,8 @@ def run(args: argparse.Namespace) -> None:
             )
         },
     }
+    if publication:
+        run_record["supervision"] = args.supervision
     if receipt:
         run_record["intake_receipt"] = receipt.model_dump()
     metadata = args.output / "run.json"
@@ -190,7 +203,18 @@ def run(args: argparse.Namespace) -> None:
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
-    for example in train + validation:
+    if publication:
+        train = [
+            tokenized_example(
+                tokenizer, row, focus=args.supervision == "focused", max_length=args.max_length
+            )
+            for row in train
+        ]
+        validation = [
+            tokenized_example(tokenizer, row, focus=False, max_length=args.max_length)
+            for row in validation
+        ]
+    for example in ([] if publication else train + validation):
         prompt = tokenizer.apply_chat_template(
             example["prompt"],
             tokenize=True,
@@ -260,11 +284,19 @@ def run(args: argparse.Namespace) -> None:
             report_to="none",
         ),
     )
+    coverage = {}
+    if publication:
+        coverage = {
+            "train_labels": verify_labels(train, trainer.train_dataset),
+            "validation_labels": verify_labels(validation, trainer.eval_dataset),
+        }
+        print(json.dumps(coverage))
     torch.cuda.reset_peak_memory_stats()
     result = trainer.train(resume_from_checkpoint=str(checkpoint) if checkpoint else None)
     validation_metrics = trainer.evaluate()
     trainer.save_model(str(args.output / "adapter"))
     metrics = {
+        **coverage,
         "gpu": gpu,
         "peak_allocated_bytes": torch.cuda.max_memory_allocated(),
         "peak_reserved_bytes": torch.cuda.max_memory_reserved(),
@@ -292,6 +324,10 @@ def main() -> int:
     parser.add_argument("--rank", type=positive, default=8)
     parser.add_argument("--learning-rate", type=float, default=0.0001)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--supervision", choices=("copyedit", "publication", "focused"), default="copyedit",
+        help="Publication uses a bilingual brief. Focused also masks most unchanged targets.",
+    )
     parser.add_argument("--expand-from-corpus", metavar="PARENT_COLAB_SHA256")
     continuation = parser.add_mutually_exclusive_group()
     continuation.add_argument("--resume", action="store_true")
