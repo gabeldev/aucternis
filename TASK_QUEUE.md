@@ -50,3 +50,8 @@ passed. The pinned Qwen3.5-9B tokenizer checked all 13 exported examples,
 with a maximum of 305 tokens against the 512-token pilot context. The Colab
 CPU preflight and the 12-step L4 run completed. See
 [observed results](results/qlora-pilot-1/README.md).
+
+### [AUC-113](https://github.com/gabeldev/aucternis/issues/29) — Pilot complete
+
+Codex and Dotti, codex/prose-revisions, 2027-01-01. Private prose continuation
+and six generated controls. Broader provenance work remains under AUC-102.
