@@ -116,9 +116,43 @@ def run(args: argparse.Namespace) -> None:
         run_record["intake_receipt"] = receipt.model_dump()
     metadata = args.output / "run.json"
     checkpoint = None
+    if args.extend_from:
+        checkpoint = args.extend_from.resolve()
+        if checkpoint.parent == args.output.resolve():
+            raise ValueError("an extension requires a separate output directory")
+        previous = json.loads((checkpoint.parent / "run.json").read_text("utf-8"))
+        state_path = checkpoint / "trainer_state.json"
+        step = json.loads(state_path.read_text("utf-8"))["global_step"]
+        if (
+            checkpoint.name != f"checkpoint-{step}"
+            or step != previous["max_steps"]
+            or not all((checkpoint / name).is_file() for name in (
+                ".saved", "optimizer.pt", "scheduler.pt", "rng_state.pth",
+            ))
+        ):
+            raise ValueError("an extension requires a complete terminal training checkpoint")
+        if args.max_steps <= step or (args.max_steps - step) % args.save_steps:
+            raise ValueError("extend by one or more full checkpoint intervals")
+        original_config = {key: value for key, value in previous.items()
+                           if key not in {"max_steps", "code_revision", "extension"}}
+        current_config = {key: value for key, value in run_record.items()
+                          if key not in {"max_steps", "code_revision"}}
+        if original_config != current_config:
+            raise ValueError("extension requires the same training inputs, software and precision")
+        run_record["extension"] = {
+            "source_code_revision": previous["code_revision"],
+            "checkpoint_step": step,
+            "scheduler": "restored state with extended total step count",
+        }
     if args.resume:
-        if not metadata.is_file() or json.loads(metadata.read_text("utf-8")) != run_record:
+        if not metadata.is_file():
+            raise ValueError("resume requires existing run metadata")
+        saved_config = json.loads(metadata.read_text("utf-8"))
+        extension = saved_config.pop("extension", None)
+        if saved_config != run_record:
             raise ValueError("resume requires identical run inputs, software and precision")
+        if extension is not None:
+            run_record["extension"] = extension
         checkpoint = last_complete_checkpoint(args.output)
         if checkpoint is None:
             raise ValueError("no complete checkpoint found in the run directory")
@@ -235,7 +269,9 @@ def main() -> int:
     parser.add_argument("--rank", type=positive, default=8)
     parser.add_argument("--learning-rate", type=float, default=0.0001)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--resume", action="store_true")
+    continuation = parser.add_mutually_exclusive_group()
+    continuation.add_argument("--resume", action="store_true")
+    continuation.add_argument("--extend-from", type=Path, metavar="CHECKPOINT")
     parser.add_argument("--preflight", action="store_true")
     args = parser.parse_args()
     try:
