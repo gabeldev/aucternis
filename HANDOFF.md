@@ -40,7 +40,9 @@ sealed locally for evaluation. Local intake and CPU preflight passed. The
 Colab bundle includes the attribution and license notices. The private
 Drive upload and Colab CPU preflight passed. The 12-step L4 run completed
 and the runtime was disconnected. See [observed results](results/qlora-pilot-1/README.md).
-The checkpoint resume and comparison against the original base model remain open.
+The checkpoint continuation reached step 16 and the matched comparison against
+the original base completed on the two sealed examples. See the
+[continuation and evaluation](results/qlora-pilot-1/CONTINUATION.md).
 
 ## AUC-103 editorial evaluation
 
