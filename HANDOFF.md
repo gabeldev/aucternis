@@ -68,3 +68,10 @@ Keep step 16 for comparison. The new run is separate and ended at step 28.
 See [results and scope](results/qlora-pilot-1/BILINGUAL.md). Reconcile Dotti's
 candidate queue with the frozen allocations and legacy artifacts before use.
 Reserve fresh independent prose for the next blinded assessment.
+
+## AUC-113 handoff
+
+The private step 32 run and prose controls are saved. GPU disconnected.
+See [prose pilot](results/qlora-pilot-1/PROSE.md) for admission caveats.
+Reconcile the remaining Dotti candidates and verify regional variety,
+legacy overlap and historical license evidence before expanding further.

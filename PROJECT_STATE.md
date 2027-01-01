@@ -45,3 +45,8 @@ comparisons remain exploratory machine diagnostics.
 
 Step 28 completed on the expanded 26-pair training set. Step 16 remains
 the reference adapter after the [three-way comparison](results/qlora-pilot-1/BILINGUAL.md).
+
+## AUC-113
+
+The [prose pilot](results/qlora-pilot-1/PROSE.md) restored step 16 and
+ended at step 32 with 37 training pairs. Keep step 16 as reference.
