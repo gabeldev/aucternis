@@ -80,3 +80,42 @@ def extent(before: str, after: str) -> tuple[int, int, int]:
         if op != "equal"
     )
     return len(a), len(b), edits
+
+
+@dataclass(frozen=True)
+class RevisionSpan:
+    before: tuple[int, int]
+    after: tuple[int, int]
+    edited_words: int
+    similarity: float
+
+
+def changed_spans(before: list[str], after: list[str]) -> list[RevisionSpan]:
+    """Find contiguous replacement hunks without padding edits with unchanged prose.
+
+    One element per paragraph. Use an empty element for excluded material.
+    Offsets are zero-based and half-open. Results need manual evidence review.
+    """
+    left, right = ([normalized(p) for p in side] for side in (before, after))
+    matches = SequenceMatcher(None, left, right, autojunk=False)
+    found = []
+    for op, i, j, k, stop in matches.get_opcodes():
+        if op != "replace" or max(j - i, stop - k) > 4:
+            continue
+        x, y = left[i:j], right[k:stop]
+        if not all(x + y):
+            continue
+        a, b = words(" ".join(x)), words(" ".join(y))
+        if min(len(a), len(b)) < 60 or max(len(a), len(b)) > 180:
+            continue
+        if Counter(t for t in a if t.isdecimal()) != Counter(t for t in b if t.isdecimal()):
+            continue
+        diff = SequenceMatcher(None, a, b, autojunk=False)
+        if not 0.52 <= diff.ratio() <= 0.94:
+            continue
+        edits = sum(
+            max(v - u, z - w) for kind, u, v, w, z in diff.get_opcodes() if kind != "equal"
+        )
+        if edits >= 8:
+            found.append(RevisionSpan((i, j), (k, stop), edits, diff.ratio()))
+    return found

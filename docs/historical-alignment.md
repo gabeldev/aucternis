@@ -138,3 +138,41 @@ promote either to confirmation. Additional edit coverage did not
 produce additional faithful edits here. Test longer contemporary
 aligned inputs with explicit preservation of attribution, scope and
 uncertainty before a new independent panel. Never select on detector output.
+
+## Contiguous revision retrieval
+
+Issue #34. The private scan used up to 35 page revisions per title
+through October 2022, including registered adjacent contributors,
+excluding obvious bots and revert tags. The 301 cached page queries
+covered 191 Portuguese and 90 English Wikinews titles and 20 Portuguese
+Wikipedia titles. There were 55 candidate hunks, 27 Portuguese and 28
+English. Fourteen changed paragraph counts. These are retrieval counts,
+not independent human endorsements or evidence of equivalent meaning.
+
+The new changed_spans helper aligns changed blocks of one to four
+paragraphs per side. It skips excluded material, requires matching
+decimal token counts, 60–180 normalized words per side, at least eight
+word edits and sequence similarity in [0.52, 0.94]. Review exact excerpts
+separately. Numbers can change roles even with matching counts.
+
+Two English news excerpts entered the private candidate. Both predate
+the modern license transition and carry Wikinews attribution under
+[CC BY 2.5](https://en.wikinews.org/wiki/Wikinews:Copyright).
+Original revision identifiers and notices are in the private evidence.
+One two-paragraph edit tightened a sports report. The excerpt ends
+before a repeated word in the last sentence and measures 60 to 54 words
+with 19 edits. The other combines a distance with the event it describes,
+retaining a police attribution, 70 to 66 words with 10 edits. It is
+a self-edit with a residual ambiguous modifier. Neither is a split or
+merge of paragraphs. Historical edit summaries and contiguous versions
+support human attribution without proving authorship independently.
+Portuguese leads included changed geographic scope and removed alternatives.
+No Portuguese addition from this scan. Prior archive gaps remain.
+
+Private candidate SHA256 bed1243894dbd2ab8507d7c7902bec332cedff0f13d92a275564394227d18bbb.
+The two additions had maximum trigram containment below 0.018 against
+available comparisons. Export includes 27 pt-BR and 17 English training
+pairs plus four validation pairs. No sealed data or model drafts exported.
+ZIP SHA256 8182524ebd65a61a1f502305efef2f1914dc7bcc7fb7df24e44e2274e8055bed.
+Local Qwen tokenizer check yielded 2407 full and 615 focused training
+labels, 298 validation labels, maximum length 395. No GPU run.
