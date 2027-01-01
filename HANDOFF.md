@@ -37,11 +37,10 @@ The identity and 9B smoke results are in results/smoke-1. Use the commands in
 docs/reproduce.md to repeat them. The private technical feasibility corpus
 now contains 15 approved pairs, with 9 for training, 4 for validation and 2
 sealed locally for evaluation. Local intake and CPU preflight passed. The
-Colab bundle includes the attribution and license notices. Compute units
-were confirmed and the private Drive folder was created. Upload awaits the
-browser's local file permission, and GPU availability remains unverified.
-Resume AUC-105 by transferring only the reviewed bundle and configured
-notebook, then verify the runtime and run the 12-step pilot.
+Colab bundle includes the attribution and license notices. The private
+Drive upload and Colab CPU preflight passed. The 12-step L4 run completed
+and the runtime was disconnected. See [observed results](results/qlora-pilot-1/README.md).
+The checkpoint resume and comparison against the original base model remain open.
 
 ## AUC-103 editorial evaluation
 

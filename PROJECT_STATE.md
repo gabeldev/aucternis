@@ -3,7 +3,7 @@
 The repository contains the Python package, corpus audit, bilingual smoke suite,
 identity and Qwen3.5-9B CPU results, and a CUDA SFT entry point. The first smoke
 run exposed both unnecessary rewriting and missed edits. AucternisCorpus
-has a private technical feasibility release. Aucternis-9B weights are pending.
+has a private technical feasibility release and a private QLoRA pilot adapter.
 
 AUC-102 source inventory and candidate allocation have been prepared without
 training. The public artifact is metadata only: four historical works and
@@ -21,9 +21,10 @@ Local verification identified Python 3.11, 15.8 GiB installed RAM, and an NVIDIA
 RTX 3050 Laptop GPU with 6 GiB VRAM. GitHub write access and public Hugging Face
 reads are available. Hugging Face publishing requires account authentication.
 The RunPod balance was checked in the console and no pod was provisioned.
-Colab access and available compute units were confirmed. Browser file
-permission is blocking the private Drive upload. GPU availability still
-needs verification at launch. Dotti received the repository and the
+The private Drive upload and Colab CPU preflight passed. The first pilot
+completed 12 optimizer steps on an NVIDIA L4 with checkpoints and an adapter
+saved privately. See [observed results](results/qlora-pilot-1/README.md).
+Dotti received the repository and the
 owner authorized the corpus provenance and editorial rubric tasks without GPU.
 
 The bilingual editorial rubric and packet exporter support six anchored

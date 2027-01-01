@@ -8,7 +8,7 @@ Last reviewed on 2027-01-01 UTC.
 | [AUC-102](https://github.com/gabeldev/aucternis/issues/1) | Dotti | Private pilot corpus approved | P0 | AUC-101 | dotti/ptbr-technical-revisions | Review per-source rights and supply an independent PT/EN candidate split with verifiable human edit provenance | 2027-01-01 |
 | [AUC-103](https://github.com/gabeldev/aucternis/issues/3) | Dotti | Done | P1 | AUC-101 | dotti/editorial-rubric | Blind rubric covering meaning, facts, voice, grammar and justified intervention in both languages | 2026-12-31 |
 | [AUC-104](https://github.com/gabeldev/aucternis/issues/4) | Codex | Done | P0 | AUC-101 | codex/smoke-baseline | Reproduce identity and original ≥8B inference on frozen smoke fixtures | 2026-12-31 |
-| [AUC-105](https://github.com/gabeldev/aucternis/issues/5) | Codex | Local preflight passed, waiting for upload | P0 | Verified Colab GPU | codex/qlora-pilot | Train and resume a small CUDA QLoRA run with sealed test data and measured validation loss | 2027-01-01 |
+| [AUC-105](https://github.com/gabeldev/aucternis/issues/5) | Codex | Pilot trained, resume and comparison pending | P0 | AUC-102 | codex/qlora-pilot-results | Train and resume a small CUDA QLoRA run with sealed test data and measured validation loss | 2027-01-01 |
 | [AUC-106](https://github.com/gabeldev/aucternis/issues/2) | Dotti | Pending | P2 | AUC-102, approved external submission | dotti/detector-audit | Report Pangram class error counts and uncertainty by provenance strata and version | 2026-12-31 |
 | [AUC-107](https://github.com/gabeldev/aucternis/issues/9) | Codex | Done | P1 | AUC-103 | codex/blind-review-packets | Export randomized blind packets and a private key from matching smoke runs | 2026-12-31 |
 | [AUC-108](https://github.com/gabeldev/aucternis/issues/11) | Codex | Done | P0 | AUC-101 | codex/pilot-intake | Check per-pair admission, corpus fingerprint and split coverage before the Colab pilot | 2026-12-31 |
@@ -41,5 +41,6 @@ See [technical-source status](data/candidates/auc102/technical/INTAKE_STATUS.md)
 The reviewed technical corpus has 9 training, 4 validation and 2 sealed
 test pairs. Every split has both languages. Local intake and CPU preflight
 passed. The pinned Qwen3.5-9B tokenizer checked all 13 exported examples,
-with a maximum of 305 tokens against the 512-token pilot context. The Drive
-folder exists. The browser blocked upload before GPU allocation.
+with a maximum of 305 tokens against the 512-token pilot context. The Colab
+CPU preflight and the 12-step L4 run completed. See
+[observed results](results/qlora-pilot-1/README.md).
