@@ -34,9 +34,14 @@ per-record decisions before grouping the final bilingual pilot; preserve
 sealed records and avoid any upload by Dotti.
 
 The identity and 9B smoke results are in results/smoke-1. Use the commands in
-docs/reproduce.md to repeat them. To unblock the 12-step training pilot, obtain
-a rights-reviewed human-reference data release and confirm available Colab GPU
-and compute units. Run CPU preflight before starting CUDA training.
+docs/reproduce.md to repeat them. The private technical feasibility corpus
+now contains 15 approved pairs, with 9 for training, 4 for validation and 2
+sealed locally for evaluation. Local intake and CPU preflight passed. The
+Colab bundle includes the attribution and license notices. Compute units
+were confirmed and the private Drive folder was created. Upload awaits the
+browser's local file permission, and GPU availability remains unverified.
+Resume AUC-105 by transferring only the reviewed bundle and configured
+notebook, then verify the runtime and run the 12-step pilot.
 
 ## AUC-103 editorial evaluation
 
