@@ -108,3 +108,7 @@ temporal scope and action verbs before another independent evaluation.
 See [historical alignment](docs/historical-alignment.md). The private
 42-pair export passed intake and tokenization. Do not treat OCR matches
 as approved pairs. Keep the 15 sealed cases and both panels excluded.
+
+The PHP Brasil pair is a light edit only. Keep it outside the substantial
+revision pool. The shared end phrase also occurs in another item, so
+verify source lines before extracting text. See the historical screen.
