@@ -226,3 +226,47 @@ The tokenizer preflight counted 2,161 full and 550 focused training
 positions with a maximum length of 395. The 15 sealed cases remain
 outside the training export. The local corpus digest is
 `78cfe0d2b26ae292f3119afd319f66a1f4e5602d13566f6b74083244351e64b8`.
+
+## Second frozen panel
+
+[Reservation and protocol](https://github.com/gabeldev/aucternis/issues/34#issuecomment-8280763197)
+preceded GPU allocation. The SHA-256 of the 100 GPT scenarios was
+`56e9a063de93e57b9c42a4fde3dd24458951d552987f44e96c1dbf286cd46af2`.
+There were 17 narratives, 17 news items and 16 arguments per language.
+Maximum trigram containment was 0.1373 against 313 prior strings and
+0.0567 internally. Earlier legacy files remained unavailable. Portuguese
+drafts were 51–59 words and English drafts 56–64, so do not infer a
+language effect or compare rates across panels as matched estimates.
+
+The L4 run used the 41+4 private candidate above, focused supervision,
+a fresh Qwen3.5-9B NF4 QLoRA adapter at code 644789b, seed 42 and 20 steps.
+Training took 108.19 seconds. Full validation loss was 0.16922. The
+publication brief, greedy generation, left padding, no thinking, batches
+of five and 384-token cap were unchanged. All 100 generations finished.
+Adapter SHA-256 was
+`9a95212d619c776cce337a13b8f2635e322ed32e6f51f1f2bbf5b25838b2d2bb`.
+Settings SHA-256 was
+`9ff9f380ab740ea72976a52f08291a0945e1ea7917509306ebb4c7873c6b779b`.
+
+| Language | Exact copies | Punctuation only | Lexical | Preserved lexical | Uncertain | Changed | Qualifying |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| English | 19 | 6 | 25 | 21 | 4 | 0 | 0 |
+| PT-BR | 17 | 2 | 31 | 25 | 4 | 2 | 1 |
+
+Dotti reviewed all 64 distinct edits blind to condition and detector
+results. This is an AI review. Of 56 lexical edits, 33 were superficial
+improvements, 14 neutral and nine worse. None was judged a substantial
+improvement. Fifteen changed just one word by token alignment. Case 53
+shifted the time scope of a negative statement. Case 74 substituted an
+inappropriate action for answering a doorbell. Case 66 inferred a time
+of day that the input did not specify and was counted as uncertain.
+
+Pangram 4.2 took 164 dashboard credits for 100 originals and 64 revisions.
+Reuse the original reading only for an exact copy. The originals received
+98 AI and two Human labels. The revisions received 63 AI and one Human.
+The only qualifying case, a Portuguese news item, expanded a verb about
+publication of a list. It already had 100% Human and stayed at 100%.
+Case 59 went from 97% Human to AI. No case newly reached the threshold.
+The audit records categorical AI separately from numerical percentages.
+The result is **1/100 with 99 failures**. No training or selection used
+detector feedback. Preserve these cases for diagnosis only.

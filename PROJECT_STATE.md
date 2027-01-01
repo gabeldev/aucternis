@@ -66,3 +66,7 @@ The [paired follow-up](docs/adapter-panel.md#observed-outcomes) completed
 both 20-step runs. Full supervision copied 12/12 and focused supervision
 made eight lexical edits, seven provisionally faithful. No new detector
 crossings. The subsequent 41-pair candidate has not been trained.
+
+[Second panel](docs/adapter-panel.md#second-frozen-panel) completed with
+the 41-pair focused adapter. One of 100 qualified and no new case crossed
+the threshold. The goal remains open.

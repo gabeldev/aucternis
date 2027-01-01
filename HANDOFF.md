@@ -99,3 +99,8 @@ private. The 41-pair candidate passed local intake and tokenization.
 The prior four JSONL files were unavailable for the legacy overlap
 screen. Retain the 15 sealed examples and reserve 100 new scenarios
 before another confirmation. No new model has met the target.
+
+The [second frozen panel](docs/adapter-panel.md#second-frozen-panel) is
+complete. The L4 is disconnected. Keep the 15 sealed records separate.
+Retain the blind ratings and dashboard classes privately. Check modality,
+temporal scope and action verbs before another independent evaluation.

@@ -69,3 +69,6 @@ The 95/100 target remains open.
 AUC-115 paired diagnostics completed on codex/paired-diagnostics.
 Check legacy overlap for the two literary additions. Keep the 12
 development cases separate from future confirmation.
+
+AUC-115 completed a second 100-case panel on codex/new-panel. The next
+development work needs substantial fact-preserving revisions in both languages.
