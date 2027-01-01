@@ -56,3 +56,8 @@ instructions changed 2/6 drafts. See [controls](results/qlora-pilot-1/PANGRAM_CO
 
 The [matched comparison](docs/revision-briefs.md) found one qualifying
 base copyedit and none with step 32 across the same six drafts.
+
+## AUC-115
+
+The [100-case evaluation](docs/adapter-panel.md) found 10 qualifying
+edits from step 36, including three new crossings. Keep step 16 as reference.

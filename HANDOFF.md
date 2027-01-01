@@ -83,3 +83,8 @@ Check modality and scope independently of digit agreement.
 [AUC-114](docs/revision-briefs.md) reused the six controls. The L4 session
 ended after saving four private panels. Only one base edit met both
 criteria. For replication, freeze a single brief and reserve fresh prose.
+
+AUC-115 completed the [100-case evaluation](docs/adapter-panel.md).
+The L4 was released. Preserve the private adapter, blind judgments and
+15 sealed records. Review the Lobato and James edition candidates before
+admission. Use fresh independent cases for any future confirmation.
