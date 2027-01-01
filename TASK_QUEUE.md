@@ -65,3 +65,7 @@ codex/revision-briefs with [blind fidelity review](docs/revision-briefs.md).
 [AUC-115](https://github.com/gabeldev/aucternis/issues/34) completed the
 [first 100-case panel](docs/adapter-panel.md) on codex/adapter-100.
 The 95/100 target remains open.
+
+AUC-115 paired diagnostics completed on codex/paired-diagnostics.
+Check legacy overlap for the two literary additions. Keep the 12
+development cases separate from future confirmation.

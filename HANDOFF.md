@@ -92,3 +92,10 @@ admission. Use fresh independent cases for any future confirmation.
 The AUC-115 follow-up adds two opt-in supervision modes. The local
 tokenization and label checks passed. Keep evaluation on the full
 reference and do not mix modes within a checkpoint lineage.
+
+The [paired development run](docs/adapter-panel.md#observed-outcomes)
+finished and the L4 was released. Both checkpoints and outputs are
+private. The 41-pair candidate passed local intake and tokenization.
+The prior four JSONL files were unavailable for the legacy overlap
+screen. Retain the 15 sealed examples and reserve 100 new scenarios
+before another confirmation. No new model has met the target.

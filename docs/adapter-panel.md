@@ -138,3 +138,91 @@ The CUDA entry point checks prepared labels against the intended mask
 before training. Compare full validation loss and independently judged
 edits, since training losses have different denominators. A possible
 failure is over-editing through loss of useful copying behavior.
+
+## Matched development experiment
+
+The 12 GPT scenarios were frozen before training, two per language and
+genre. Their maximum trigram containment against the checked pools was
+0.058. The UTF-8 file digest is
+`962ee93aa0305e3aaab64a2fe91da59743d941ecffb40b14d970d474d609c320`.
+They are development data. Do not reuse them for confirmation.
+
+Both arms started from the same Qwen3.5-9B base with code at
+`644789b14f5ef4f324e1898c6dd15b3474ed7387`, seed 42, 39 training
+and four validation records, NF4 QLoRA and 20 optimizer steps on an L4.
+Neither arm resumed step 36. The two training losses use different
+target positions. Compare validation on all 298 positions instead.
+
+### Source screening in parallel
+
+Two historical searches produced 122 candidate paragraph alignments
+before deduplication, including 38 in Portuguese and 84 in English.
+This is a discovery count, not an increase in approved training pairs.
+The screen used adjacent registered-account revisions before 2020,
+40–150 words on each side, matching digit sequences and a character
+similarity window. Account history alone cannot establish human authorship.
+
+Independent review with Dotti kept three shortlisted revisions out of training.
+
+- Portuguese history, revision 53696598. The rewrite strengthens temporal
+  ordering and an earlier publication raises an unresolved copying concern.
+- English debate coverage, revision 1061684. The revised syntax preserves
+  an uncertain institutional attribution. Hold until verified.
+- English cricket coverage, revision 559096. The numbers survive but the
+  new word order is awkward and external source overlap remains unresolved.
+
+The [historical Wikinews terms](https://en.wikinews.org/wiki/Wikinews:Copyright)
+place those two English revisions under CC BY 2.5. That does not establish
+rights to imported passages. Keep source evidence and text private.
+
+### Observed outcomes
+
+Both adapters and step-20 checkpoints were saved privately. Both generated
+12 complete outputs with greedy decoding, thinking disabled, left padding,
+batches of six and a 384-token limit. The L4 was released after verifying
+both output files. The account showed zero active sessions.
+
+| Training target | Seconds | Validation loss | Exact copies | Punctuation only | Lexical edits PT / EN | Preserved edits |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full | 108.25 | 0.08371 | 12 | 0 | 0 / 0 | 0 |
+| Focused | 104.11 | 0.16638 | 3 | 1 | 6 / 2 | 7 |
+
+The full target produced the lower loss but no edits. The focused model
+edited all six Portuguese drafts and two English drafts. In blind AI
+review Dotti judged seven edits faithful, one uncertain and none clearly
+changed. The uncertain case recast a current intention as a hypothetical
+future choice. Some changes reduced the narrator's informality. None
+was judged a substantial editorial improvement. These judgments are
+provisional, with no independent human ratings.
+
+Pangram 4.2 measured 21 unique synthetic strings on the dashboard for
+21 credits. Exactly one of 12 originals and one of nine distinct
+rewrites received the Human label. These were the same Portuguese news
+case, with 100% Human on both sides and confidence falling from medium to
+low after expansion of a weekday name. The other 19 were classified AI.
+This gives 0/12 qualifying full outputs and 1/12 focused, with no new
+crossings. The known source was GPT in every case. A Human label here
+is a detector false positive. Do not combine these counts with the
+100-case panel or select a checkpoint on this measurement.
+
+### Subsequent private candidate bundle
+
+After evaluation, Dotti and Codex reviewed two historical literary
+revisions. The Portuguese pair compares printed pages 166 and 118 of
+[1918](https://commons.wikimedia.org/?curid=132103015) and
+[1919](https://commons.wikimedia.org/?curid=75480459) editions of Urupês.
+The English pair compares [1877](https://archive.org/details/jamesamerican/page/10/mode/2up)
+and [1907](https://en.wikisource.org/w/index.php?oldid=13896415)
+versions of The American. Use only the historical prose for private
+research. Retain edition attribution and exclude modern apparatus.
+
+The resulting candidate has 41 training records (27 PT-BR and 14 EN)
+and four validation records. Neither of the two additions was used by
+the runs above. The private intake check passed. Maximum word-trigram
+containment was zero against checked current corpus, sealed and panel
+material. The four older JSONL artifacts with 39,397 rows were unavailable
+to both reviewers, so overlap with those files remains unknown.
+The tokenizer preflight counted 2,161 full and 550 focused training
+positions with a maximum length of 395. The 15 sealed cases remain
+outside the training export. The local corpus digest is
+`78cfe0d2b26ae292f3119afd319f66a1f4e5602d13566f6b74083244351e64b8`.
