@@ -80,3 +80,5 @@ added a verified light-edit candidate outside the 42-pair export.
 ## Issue #34 paired development
 
 See docs/historical-alignment.md for the frozen 42 vs 54 training inputs. CPU preflight passed. Compare both on development only. The 95 of 100 goal remains open.
+
+Paired L4 runs completed at b8c3076. Fresh development produced 6 vs 4 faithful lexical edits and 0 vs 0 qualifying out of 12. See docs/historical-alignment.md. No active GPU. Seek contemporary structural revisions and protect attribution and modality. Keep confirmation separate.
