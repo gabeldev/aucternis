@@ -1,4 +1,4 @@
-# AUC-105 corpus intake
+# Corpus intake and training export
 
 Run the intake check locally on the exact release proposed for the first
 bilingual Colab pilot. Keep drafts, references, evidence, and the sealed test

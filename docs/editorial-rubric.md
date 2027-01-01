@@ -242,9 +242,7 @@ agreement separately, preserving unknowns.
   post-edit effort and a separate editorial gate; results should not be
   generalized to the Portuguese/English literary setting.
 
-See [research.md](research.md) for related training, data rights and broader
-benchmark sources. These citations ground the choices; this bespoke rubric
-still needs inter-rater calibration and prospective validation.
+This rubric still needs inter-rater calibration and prospective validation.
 
 ## Historical screen and limitations
 

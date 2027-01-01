@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "corpus_version": "synthetic-unapproved",
+  "sources": {
+    "en-train": {
+      "url": "https://example.org/en-train",
+      "revision": "sha256:12244ff456f603d0df96f6dd08fed76fcefa2e55325ea5fa0cd789ff962875b6",
+      "license": "Synthetic fixture",
+      "rights_evidence": "https://example.org/fixture",
+      "redistribution_approved": false,
+      "research_training_approved": false,
+      "privacy_reviewed": false
+    },
+    "en-validation": {
+      "url": "https://example.org/en-validation",
+      "revision": "sha256:5e1c29ba1ddba19dafbf07135a4f1cf9f76d3b37664a30b7c2c279464e25afce",
+      "license": "Synthetic fixture",
+      "rights_evidence": "https://example.org/fixture",
+      "redistribution_approved": false,
+      "research_training_approved": false,
+      "privacy_reviewed": false
+    },
+    "pt-train": {
+      "url": "https://example.org/pt-train",
+      "revision": "sha256:5b682d2b36e4b3c1987c2b5767d3c9009137636856590d78d7521883b20366ed",
+      "license": "Synthetic fixture",
+      "rights_evidence": "https://example.org/fixture",
+      "redistribution_approved": false,
+      "research_training_approved": false,
+      "privacy_reviewed": false
+    },
+    "pt-validation": {
+      "url": "https://example.org/pt-validation",
+      "revision": "sha256:30e63bff7dd682c65467cbafbc48eac6a819bd1ce2910080403693145d7462fe",
+      "license": "Synthetic fixture",
+      "rights_evidence": "https://example.org/fixture",
+      "redistribution_approved": false,
+      "research_training_approved": false,
+      "privacy_reviewed": false
+    }
+  }
+}

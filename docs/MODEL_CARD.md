@@ -1,14 +1,20 @@
-# Aucternis-9B model card
+# Model scope
 
-**Status** · Planned research adapter. Weights and measured adapter results are
-pending.
+The public benchmark includes a [local configuration](reproduce.md) for
+Qwen3.5-9B and [sample outputs](../results/smoke-1/qwen35-9b.json) on four
+synthetic test cases. The repository ships evaluation and training code.
+Obtain any model separately under its upstream terms.
 
-Aucternis-9B targets minimal copyediting with retention of meaning, voice and
-factual details. The initial language scope is Brazilian Portuguese and English.
-Qwen3.5-9B is the first unadapted candidate under evaluation. Its upstream
-license is Apache-2.0. Candidate selection will follow the benchmark.
+## Intended use
 
-The release record will identify the final base revision, corpus release,
-hardware, adapter configuration, matched baseline results and limits by language
-and genre. External detector outputs measure classifier behavior independently
-of editorial quality and provide no proof of authorship.
+Compare a proposed editor with an unchanged-copy baseline on Brazilian
+Portuguese and English drafts. Review changes to attribution, uncertainty,
+negation and register before relying on an edit. The tools cannot verify
+claims against external facts or establish who wrote a text.
+
+## Reporting a result
+
+Record the model and tokenizer revisions, precision, decoding settings,
+adapter parameters, dataset fingerprint and split sizes. Include failures,
+copies and incomplete generations. Report findings separately by language
+and genre. For reviewer instructions see the [editorial rubric](editorial-rubric.md).
