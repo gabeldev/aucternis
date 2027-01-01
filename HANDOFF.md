@@ -44,6 +44,11 @@ The checkpoint continuation reached step 16 and the matched comparison against
 the original base completed on the two sealed examples. See the
 [continuation and evaluation](results/qlora-pilot-1/CONTINUATION.md).
 
+AUC-111 evaluated the same checkpoint and base on 13 new sealed pairs and
+reproduced the two original cases. The reports are in private Drive and the
+L4 runtime is disconnected. The Pangram dashboard measured a separate control
+set of known provenance. See [expanded results](results/qlora-pilot-1/EXPANDED_EVALUATION.md).
+
 ## AUC-103 editorial evaluation
 
 Review the [rubric v1](docs/editorial-rubric.md) and

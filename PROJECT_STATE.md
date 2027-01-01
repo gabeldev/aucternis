@@ -27,6 +27,11 @@ saved privately. See [observed results](results/qlora-pilot-1/README.md).
 The continuation restored checkpoint 12, completed step 16 and evaluated
 the resulting adapter and the base on the two sealed pairs under identical
 generation settings. See [paired results](results/qlora-pilot-1/CONTINUATION.md).
+The expanded sealed comparison measured 15 pairs, including 13 additions
+across six new source families. The adapter improved mean reference
+similarity in both languages on the new cases. Pangram 4.2 was evaluated
+separately on pure and constructed mixed controls. See
+[expanded results](results/qlora-pilot-1/EXPANDED_EVALUATION.md).
 Dotti received the repository and the
 owner authorized the corpus provenance and editorial rubric tasks without GPU.
 
