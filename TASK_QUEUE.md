@@ -88,3 +88,7 @@ Paired L4 runs completed at b8c3076. Fresh development produced 6 vs 4 faithful 
 ## Contiguous revisions on issue #34
 
 The private 44-pair candidate passed CPU preflight with two English additions. See docs/historical-alignment.md. Seek Brazilian revisions with unchanged scope and attribution. No new panel result.
+
+## Issue #34 bilingual guide additions
+
+Use the 46-pair candidate in docs/historical-alignment.md for future development. The 42-pair model-draft sidecar is incompatible and must not be silently reused. Preserve the 15 sealed cases. New independent confirmation remains outstanding.

@@ -176,3 +176,38 @@ pairs plus four validation pairs. No sealed data or model drafts exported.
 ZIP SHA256 8182524ebd65a61a1f502305efef2f1914dc7bcc7fb7df24e44e2274e8055bed.
 Local Qwen tokenizer check yielded 2407 full and 615 focused training
 labels, 298 validation labels, maximum length 395. No GPU run.
+
+## Open Source Guides review
+
+Codex verified Dotti's English lead against both Git blobs and the
+[public review](https://github.com/github/opensource.guide/pull/572).
+The English pair uses the immediate parent and intermediate revision
+4fba8232. The merge changed the contact wording again. Never identify
+this target as the final merged passage. The excerpt has 95 and 104
+normalized words and 44 aligned word edits. A separate fair report
+was withheld because its proposed endpoints were nonadjacent and the
+English representation of a quantity was ambiguous.
+
+Screening 60 Brazilian narrative page histories yielded no accepted
+pair. A separate Portuguese guide history scan had 163 non-merge
+diff sections before November 2022. There were 29 candidate line
+pairs, including formatting changes. Dotti independently reviewed two
+shortlisted edits. A quantifier change remained uncertain. The accepted
+instruction preserves the requirement to prepare before requesting
+help, with 60 and 59 normalized words and four edits. It is a light
+correction. Both guide excerpts carry collective Open Source Guides
+attribution and [CC BY 4.0 notices](https://github.com/github/opensource.guide/blob/4fba8232b3949a9e8474005bd8055716ca90320e/notices.md).
+Historical review activity and line origins were checked. Git identities
+are not independently authenticated. Both languages share a training
+source family. No additional independent evaluation data are claimed.
+
+Maximum trigram containment against available comparisons was 0.02.
+The private 46-pair candidate includes 28 pt-BR and 18 English training
+pairs. Four validation pairs are unchanged. The export excludes all
+test records. Full corpus fingerprint
+7236c96c440c8794c2e90825c2f6fd25e9f7bf33370b96899adedbd158742dac.
+Private ZIP SHA256
+dc0dee85b88b90ddaad99f943414202f4b0536fd47df43f05d961c9b8a3b57c1.
+Qwen tokenizer preflight measured 2605 full and 682 focused labels,
+298 validation labels, maximum sequence length 395. No training,
+detector measurement or new panel is implied by this intake.
