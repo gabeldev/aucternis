@@ -61,3 +61,8 @@ base copyedit and none with step 32 across the same six drafts.
 
 The [100-case evaluation](docs/adapter-panel.md) found 10 qualifying
 edits from step 36, including three new crossings. Keep step 16 as reference.
+
+The [paired follow-up](docs/adapter-panel.md#observed-outcomes) completed
+both 20-step runs. Full supervision copied 12/12 and focused supervision
+made eight lexical edits, seven provisionally faithful. No new detector
+crossings. The subsequent 41-pair candidate has not been trained.
