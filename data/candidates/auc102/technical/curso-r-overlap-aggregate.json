@@ -1,0 +1,11 @@
+{
+  "candidate_texts_checked": 16,
+  "legacy_records": 39397,
+  "legacy_text_fields": 45392,
+  "exact_matches": 0,
+  "complete_candidate_substring_matches": 0,
+  "word_trigram_containment_ge_0_8": 0,
+  "maximum_trigram_containment": 0.125,
+  "states_with_at_least_3_trigrams": 16,
+  "limitation": "four legacy artifacts only; no guarantee against unseen, semantic or base-model leakage"
+}

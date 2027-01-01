@@ -67,3 +67,7 @@ Offline command (from Aucternis checkout): `PYTHONPATH=src python data/candidate
 See [individual-pair intake evidence](followup/INTAKE_STATUS.md) for the stricter
 source-family holdout rule, per-pair scope protocol, and measured EN/PT-BR
 candidate screening. The manifest remains deliberately unapproved.
+
+A separate [PT-BR technical-source collection](technical/INTAKE_STATUS.md)
+reports three distinct rights-supported candidate families and 11 observed
+editorial pairs, all unassigned and still outside the frozen release.

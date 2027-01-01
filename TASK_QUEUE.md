@@ -5,7 +5,7 @@ Last reviewed on 2026-12-31.
 | ID | Owner | Status | Priority | Dependencies | Branch | Acceptance | Updated |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AUC-101 | Codex | Done | P0 | — | main | Public package, workflow, corpus audit and smoke fixtures | 2026-12-31 |
-| [AUC-102](https://github.com/gabeldev/aucternis/issues/1) | Dotti | Blocked: rights and coverage | P0 | AUC-101 | dotti/corpus-rights-intake | Review per-source rights and supply an independent PT/EN candidate split with verifiable human edit provenance | 2026-12-31 |
+| [AUC-102](https://github.com/gabeldev/aucternis/issues/1) | Dotti | Review: PT-BR candidates | P0 | AUC-101 | dotti/ptbr-technical-revisions | Review per-source rights and supply an independent PT/EN candidate split with verifiable human edit provenance | 2026-12-31 |
 | [AUC-103](https://github.com/gabeldev/aucternis/issues/3) | Dotti | Done | P1 | AUC-101 | dotti/editorial-rubric | Blind rubric covering meaning, facts, voice, grammar and justified intervention in both languages | 2026-12-31 |
 | [AUC-104](https://github.com/gabeldev/aucternis/issues/4) | Codex | Done | P0 | AUC-101 | codex/smoke-baseline | Reproduce identity and original ≥8B inference on frozen smoke fixtures | 2026-12-31 |
 | [AUC-105](https://github.com/gabeldev/aucternis/issues/5) | Codex | Blocked | P0 | AUC-102, verified Colab GPU | codex/qlora-pilot | Train and resume a small CUDA QLoRA run with sealed test data and measured validation loss | 2026-12-31 |
@@ -28,3 +28,10 @@ Three genuine historical English revision candidates were verified in one
 author/source family; no PT-BR revision is fully cleared. Controls are
 provisional, with zero allocated records. See the
 [follow-up status](data/candidates/auc102/followup/INTAKE_STATUS.md).
+
+### AUC-102 technical PT-BR intake (2027-01-01 UTC)
+
+Eleven genuine revision candidates across three candidate source families
+with text rights support. All unassigned; final bilingual coverage, source
+isolation and permission decisions still require independent intake review.
+See [technical-source status](data/candidates/auc102/technical/INTAKE_STATUS.md).
