@@ -54,3 +54,16 @@ copied the English draft exactly. The base edited both drafts. Pangram 4.2
 returned 100% AI, 0% AI-assisted and 0% Human for all five distinct strings
 across eight conditions. Identical texts were measured once. Two generated
 documents cannot estimate population performance or establish authorship.
+
+### Exploratory rewrite after the standard edit
+
+A separate instruction asked for a short local news story led by the discovery,
+with concrete language, 80–120 words, no new facts and all qualifications
+preserved. Each model rewrote both GPT controls once with the same greedy
+384-token limit. All six distinct outputs received 100% AI and 0% Human.
+Step 28 suggested unverified staffing benefits in Portuguese and invented
+a change of purpose to a quiet study zone in English. The drafts support
+neither inference. These are qualitative checks by the operator, without
+blinded human ratings. Human-share scores were constant, so correlation
+with edit magnitude is undefined. The dashboard spent 18 credits across
+11 distinct strings. No API calls or purchases were made.
