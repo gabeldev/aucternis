@@ -61,3 +61,10 @@ new generation was used for this task.
 The `aucternis blind-review` exporter can prepare and validate a reviewer
 packet from recorded runs. See [the protocol](docs/benchmark.md) for its
 smoke command and coordinator key handling.
+
+## AUC-112 handoff
+
+Keep step 16 for comparison. The new run is separate and ended at step 28.
+See [results and scope](results/qlora-pilot-1/BILINGUAL.md). Reconcile Dotti's
+candidate queue with the frozen allocations and legacy artifacts before use.
+Reserve fresh independent prose for the next blinded assessment.

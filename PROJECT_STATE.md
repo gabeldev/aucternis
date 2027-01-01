@@ -40,3 +40,8 @@ ordinal dimensions, independent blinded raters, critical-error adjudication,
 and an annotation template. The public smoke workflow produced two packets
 with eight candidates each. Human ratings are pending. Historical Qwen3-8B
 comparisons remain exploratory machine diagnostics.
+
+## AUC-112
+
+Step 28 completed on the expanded 26-pair training set. Step 16 remains
+the reference adapter after the [three-way comparison](results/qlora-pilot-1/BILINGUAL.md).
