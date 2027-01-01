@@ -13,6 +13,7 @@ Last reviewed on 2026-12-31.
 | [AUC-107](https://github.com/gabeldev/aucternis/issues/9) | Codex | Done | P1 | AUC-103 | codex/blind-review-packets | Export randomized blind packets and a private key from matching smoke runs | 2026-12-31 |
 | [AUC-108](https://github.com/gabeldev/aucternis/issues/11) | Codex | Done | P0 | AUC-101 | codex/pilot-intake | Check per-pair admission, corpus fingerprint and split coverage before the Colab pilot | 2026-12-31 |
 | [AUC-109](https://github.com/gabeldev/aucternis/issues/13) | Codex | Done | P0 | AUC-108 | codex/colab-training-bundle | Export and verify a Colab training bundle without test records or the ledger | 2026-12-31 |
+| [AUC-110](https://github.com/gabeldev/aucternis/issues/16) | Codex | Done | P0 | AUC-102 source inventory | codex/independent-source-families | Verify and document independent bilingual candidate families and outstanding admission evidence | 2026-12-31 |
 
 ### AUC-102 intake checkpoint (2026-12-31)
 
