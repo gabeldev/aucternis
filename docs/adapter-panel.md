@@ -270,3 +270,55 @@ Case 59 went from 97% Human to AI. No case newly reached the threshold.
 The audit records categorical AI separately from numerical percentages.
 The result is **1/100 with 99 failures**. No training or selection used
 detector feedback. Preserve these cases for diagnosis only.
+
+## Structural brief on the 46-pair candidate
+
+Issue #34, development only. Code 4594250, fresh focused Qwen3.5-9B
+NF4 QLoRA, seed 42, 20 steps, accumulation 4, rank 8, learning rate
+0.0001, length 512 on an L4. The run took 106.32 training seconds.
+Full validation loss was 0.171285. The labels matched preflight (682
+training, 298 validation). The adapter SHA256 was
+e60d7137ebcbd1d9ed83a2d78cc81e1fe8fd06c0762909ee603b098d36606f57.
+
+The paired evaluation disabled and then enabled the same adapter.
+Greedy batches of six used left padding, no thinking, 384 new tokens,
+and the same language-specific request to open concretely, recast at
+least two sentences and preserve voice, attribution, uncertainty, scope,
+quantities and sequence. Evaluation cell SHA256
+47b55d7b417563f9b04753c755f0c9e8f70e02b5631587bf724cc174a8d4690a.
+Cases 1–12 reuse the previous fresh controls. Cases 13–24 are new
+synthetic scenarios frozen at SHA256
+6abbaa278307a071aa301df7c636483dd1f9fe8c2fed66fbd25bb901b318bb26.
+There were two per genre per language in each group. Maximum trigram
+containment was below 0.106 against 526 available strings and within
+the new group. Previous archive gaps remain.
+
+All 48 outputs finished. Dotti reviewed the 34 distinct changes in
+random order without arm or detector labels. This was an AI review.
+It found no substantial structural improvement. Flags in diagnostics.py
+only highlight possible issues. For example, case 15 moves a source
+into subject position and preserves the attribution despite a flag.
+
+| Group | Model | Copies | Lexical edits | Preserved | Uncertain | Changed | Qualified |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous | Base | 0 | 12 | 1 | 2 | 9 | 0 |
+| Previous | Focused | 6 | 6 | 3 | 2 | 1 | 0 |
+| New | Base | 1 | 11 | 4 | 2 | 5 | 1 |
+| New | Focused | 7 | 5 | 4 | 1 | 0 | 1 |
+
+The adapter preserved four edits in Portuguese and three in English.
+Base preserved one in Portuguese and four in English. Median normalized
+word sequence distance on the new set was 0.271 for base and zero for
+focused. The adapter traded editing coverage for fewer observed errors.
+These small groups cannot establish a population rate.
+
+Pangram web measured 12 new originals and 31 distinct edits. The
+12 previous controls reused their prior measurements. Three base edits
+(14, 17, 23) were under 50 words and count as failures. Exact copies
+inherit the source label only for display. Both arms qualified solely
+on case 15, already 100% Human before editing. Base case 6 reached
+100% but changed a hypothetical intention and added a causal relation.
+Focused case 3 lost explicit attribution. No verified new crossings.
+Neither arm establishes the requested 95 of 100. Keep these inputs out
+of future confirmation. Prioritize fidelity of substantive revisions
+over further increases in editing pressure on the same micro-edits.
