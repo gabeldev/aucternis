@@ -184,3 +184,76 @@ def test_commands_resume_without_training(tmp_path, monkeypatch):
         )
         c.main()
     assert c.read(run / "report.json")["en"]["n"] == 1
+
+
+def test_sample_review(tmp_path, monkeypatch):
+    import hashlib
+    import sys
+
+    def run(action):
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            ["community", action, "--sample", "--run", str(tmp_path), "--gguf", str(weights)],
+        )
+        c.main()
+
+    ticks = iter(range(1000))
+    monkeypatch.setattr(c, "perf_counter", lambda: next(ticks))
+    weights = tmp_path / "fixture.gguf"
+    weights.write_bytes(b"fixture")
+    monkeypatch.setattr(c, "GGUF", hashlib.sha256(b"fixture").hexdigest())
+    monkeypatch.setattr(c, "guard_ready", lambda: True)
+    calls = []
+
+    def generate(task, seed):
+        calls.append(seed)
+        facts = task.split("only prose. ")[-1]
+        if "R1060" in facts:
+            return c.Generation("short")
+        words = " a equipe foi para o local" if "pt-BR" in task else " the team was at the site"
+        return c.Generation(facts + words * 7 + " <script>")
+
+    class Server:
+        def __init__(self, address):
+            pass
+
+        def request(self, *args):
+            return {"model_path": str(weights)}
+
+        def generate(self, prompt, *args):
+            text = prompt.split("\n\n")[-3]
+            if "R1061" in text:
+                return c.Generation(text, complete=False)
+            return c.Generation(text + (" hoje" if "equipe" in text else " today"))
+
+    monkeypatch.setattr(d, "generator", lambda: generate)
+    monkeypatch.setattr(c, "LlamaServer", Server)
+    run("drafts")
+    assert len(calls) == 28
+    assert all(r["split"] == "train" for r in c.prepare(tmp_path, sample=True))
+    run("targets")
+    run("filter")
+    summary = c.read(tmp_path / "sample.json")
+    assert summary["cards"] == list(range(60, 72))
+    for lang in c.LANGS:
+        assert summary["languages"][lang] == {"planned": 12, "valid": 11, "accepted": 10}
+    assert set(summary["seconds"]) == {"drafts", "targets", "filter"}
+    assert summary["seconds"] == {"drafts": 24, "targets": 22, "filter": 1}
+    page = (tmp_path / "sample.html").read_text(encoding="utf8")
+    assert "<script>" not in page and "&lt;script&gt;" in page
+    assert page.count("<article") == 24
+    assert "Invalid draft" in page and "Incomplete" in page and "Accepted" in page
+    assert "R1059" not in page and "R1072" not in page
+    weights.unlink()
+    monkeypatch.setattr(d, "generator", lambda: pytest.fail("reloaded writer"))
+    run("drafts")
+    run("targets")
+    run("filter")
+    assert len(calls) == 28
+    assert c.read(tmp_path / "sample.json")["seconds"] == summary["seconds"]
+    with pytest.raises(ValueError, match="input changed"):
+        c.prepare(tmp_path)
+    for action in ("train", "evaluate"):
+        with pytest.raises(SystemExit):
+            run(action)

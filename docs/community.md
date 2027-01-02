@@ -60,7 +60,7 @@ recipe branch with the engine commit available locally.
 ```bash
 src=$(mktemp -d)
 git archive 7610710182f10190e0768acfa9355c07d85264de | tar -x -C "$src"
-cp src/aucternis/{community,distill}.py "$src/src/aucternis/"
+cp src/aucternis/{community,distill,sample}.py "$src/src/aucternis/"
 cp tests/test_community.py "$src/tests/"
 cd "$src"
 ```
@@ -74,6 +74,48 @@ python -m pytest tests/test_community.py
 export RUN="$HOME/aucternis-runs/distill-v1"
 export GGUF="$HOME/models/humanizer-12b-Q4_K_M.gguf"
 hf download jialinyyzz/humanizer humanizer-12b-Q4_K_M.gguf --revision 2e57b6528a4070c33f3e09ca24e3325a84272f68 --local-dir "$HOME/models"
+```
+
+## Inspect a small sample first
+
+Use a separate folder. The first 12 training cards (60–71) cover each
+genre twice, with one draft per language per card. No development or
+test outputs enter this run. Sample mode cannot train or evaluate.
+
+```bash
+export SAMPLE="$HOME/aucternis-runs/sample-v1"
+python -m aucternis.community drafts --sample --run "$SAMPLE"
+```
+
+After drafts finish, start the teacher in another terminal with the
+same GGUF path. Stop it after targets finish.
+
+```bash
+llama-server -m "$GGUF" --host 127.0.0.1 --port 18145 -ngl 99 -c 4096 -np 1
+```
+
+In the original terminal run the remaining stages.
+
+```bash
+python -m aucternis.community targets --sample --run "$SAMPLE" --gguf "$GGUF"
+python -m aucternis.community filter --sample --run "$SAMPLE"
+```
+
+Open sample.html locally to inspect the facts, draft and Open output
+for each planned entry, including rejections. A kept output is the original
+draft. Inspect accepted pairs for factual drift before expanding the run.
+Keep this file local. The text-free sample.json contains decisions, counts
+per language and seconds per stage. Draft and target times sum completed
+rows including retries, writer initialization and GGUF verification.
+They exclude server startup, idle time and work interrupted before a row
+was saved. Filter time covers selection and sealing before report rendering.
+Rerun the same commands after an interruption. Completed rows and their
+timings are retained. Use a fresh directory for the full experiment because
+deduplication there also considers the reserved splits.
+
+## Full experiment
+
+```bash
 python -m aucternis.community drafts --run "$RUN"
 ```
 

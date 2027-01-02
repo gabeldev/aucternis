@@ -6,7 +6,9 @@ import json
 import random
 import re
 from collections import Counter
+from functools import cache
 from pathlib import Path
+from time import perf_counter
 
 from .engine import Engine, Generation, LlamaServer
 from .guard import detect_language
@@ -89,9 +91,11 @@ def freeze(path, data):
     save(path, data)
 
 
-def prepare(run):
+def prepare(run, sample=False):
     run.mkdir(parents=True, exist_ok=True)
     deck = list(cards())
+    if sample:
+        deck = [c for c in deck if c["split"] == "train"][:12]
     freeze(
         run / "manifest.json",
         {
@@ -101,6 +105,7 @@ def prepare(run):
             "upstream": UPSTREAM,
             "gguf": GGUF,
             "cards": digest(deck),
+            "sample": sample,
             "seed": SEED,
             "code": {
                 p: digest(Path(__file__).with_name(p + ".py").read_text(encoding="utf8"))
@@ -118,8 +123,18 @@ def stage(run, name, rows, produce):
     for row in rows:
         path = directory / (row["uid"] + ".json")
         if not path.exists():
+            start = perf_counter()
             result = produce(row)
-            save(path, {"input": digest(row), "result": result, "checksum": digest(result)})
+            seconds = perf_counter() - start
+            save(
+                path,
+                {
+                    "input": digest(row),
+                    "result": result,
+                    "checksum": digest(result),
+                    "seconds": seconds,
+                },
+            )
         record = read(path)
         if record["input"] != digest(row) or record["checksum"] != digest(record["result"]):
             raise ValueError("stale stage input")
@@ -260,41 +275,63 @@ def main():
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--gguf", type=Path)
     parser.add_argument("--server", default="http://127.0.0.1:18145")
+    parser.add_argument(
+        "--sample",
+        action="store_true",
+        help="inspect 12 bilingual training cards in a separate run",
+    )
     args = parser.parse_args()
+    if args.sample and args.action in {"train", "evaluate"}:
+        parser.error("sample mode is for drafts, targets and filter only")
     run = args.run
-    rows = prepare(run)
+    rows = prepare(run, args.sample)
     from . import distill
 
     def missing(_):
         raise ValueError("complete earlier stages first")
 
     if args.action == "drafts":
-        generate = distill.generator()
-        stage(run, "drafts", rows, lambda row: draft(row, generate))
+
+        @cache
+        def writer():
+            return distill.generator()
+
+        stage(run, "drafts", rows, lambda row: draft(row, writer()))
         return
-    rows = list(unique(stage(run, "drafts", rows, missing)))
+    drafts = stage(run, "drafts", rows, missing)
+    rows = list(unique(drafts))
     print("Valid drafts", Counter((r["split"], r["language"]) for r in rows))
     if args.action == "targets":
         if not guard_ready():
             parser.error("install the signed quantity and truncation fixes from PR 47 first")
         if not args.gguf:
             parser.error("--gguf is required")
-        with args.gguf.open("rb") as f:
-            if hashlib.file_digest(f, "sha256").hexdigest() != GGUF:
-                parser.error("wrong teacher weights")
-        backend = LlamaServer(args.server)
-        props = backend.request("GET", "/props")
-        if Path(props.get("model_path", "")).resolve() != args.gguf.resolve():
-            parser.error("teacher server model_path mismatch")
-        freeze(run / "teacher.json", {"build": props.get("build_info"), "sha256": GGUF})
-        stage(run, "targets", rows, lambda row: teacher(row, backend))
+
+        @cache
+        def server():
+            with args.gguf.open("rb") as f:
+                if hashlib.file_digest(f, "sha256").hexdigest() != GGUF:
+                    parser.error("wrong teacher weights")
+            backend = LlamaServer(args.server)
+            props = backend.request("GET", "/props")
+            if Path(props.get("model_path", "")).resolve() != args.gguf.resolve():
+                parser.error("teacher server model_path mismatch")
+            freeze(run / "teacher.json", {"build": props.get("build_info"), "sha256": GGUF})
+            return backend
+
+        stage(run, "targets", rows, lambda row: teacher(row, server()))
         return
     rows = stage(run, "targets", rows, missing)
+    start = perf_counter()
     train = select(rows)
     seal = {"rows": digest(rows), "train": digest(train)}
     if args.action == "filter":
         freeze(run / "split.json", seal)
         print("Training pairs", Counter(r["language"] for r in train))
+        if args.sample:
+            from .sample import review
+
+            review(run, drafts, rows, train, perf_counter() - start)
         return
     if read(run / "split.json") != seal:
         parser.error("data changed after filtering")
