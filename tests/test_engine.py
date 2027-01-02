@@ -167,3 +167,18 @@ def test_broken_model_server_is_reported(answer):
         model = LlamaServer(f"http://127.0.0.1:{server.getsockname()[1]}", 5)
         with pytest.raises((ConnectionError, ValueError)):
             model.generate("x", 1, 1)
+
+
+def test_context_truncation_is_incomplete(monkeypatch):
+    model = LlamaServer()
+    response = {"content": GOOD, "truncated": True, "stop_type": "eos"}
+    monkeypatch.setattr(model, "request", lambda *args: response)
+    assert not model.generate("draft", 1, 100).complete
+
+
+def test_local_page_on_another_port_is_another_origin(api):
+    assert api("GET", "/health", Origin="http://127.0.0.1:1")[0] == 403
+
+
+def test_echo_is_kept():
+    assert Engine(Scripted(DRAFT), samples=1).rewrite(DRAFT).status == "kept"

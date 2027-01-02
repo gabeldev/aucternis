@@ -157,3 +157,26 @@ def test_wrong_short_dates_are_still_high():
 )
 def test_reviewed_cases(draft, output, language, status):
     assert check(draft, output, language or "pt-BR").status == status
+
+
+def test_english_mil_terminates():
+    import subprocess
+    import sys
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from aucternis.guard import numbers; assert numbers('a mil thick', 'en') == {}",
+        ],
+        check=True,
+        timeout=3,
+    )
+
+
+def test_repeated_quantity_removed():
+    assert "number_moved" in kinds("We sent 12 and kept 12.", "We sent 12.", "en")
+
+
+def test_negative_temperature():
+    assert check("It was −8°C.", "It was 8°C.", "en").status == "high"

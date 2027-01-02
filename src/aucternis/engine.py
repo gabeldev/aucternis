@@ -152,7 +152,7 @@ class LlamaServer:
             return Generation(
                 result["content"].strip(),
                 result.get("tokens_predicted"),
-                result.get("stop_type", "eos") != "limit",
+                not result.get("truncated") and result.get("stop_type", "eos") != "limit",
             )
         except (AttributeError, KeyError, TypeError) as error:
             raise ValueError("unexpected response from local inference server") from error
@@ -241,7 +241,12 @@ class Engine:
         for offset in range(self.samples):
             made = self.backend.generate(rewrite_prompt(draft), self.seed + offset, limit)
             tokens += made.tokens or 0
-            if not made.complete or not made.text or made.text in seen:
+            if (
+                not made.complete
+                or not made.text.strip()
+                or made.text.strip() == draft.strip()
+                or made.text in seen
+            ):
                 continue
             seen.add(made.text)
             report = self.checker(draft, made.text, language)

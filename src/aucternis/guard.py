@@ -194,7 +194,7 @@ _PT_HINT = re.compile(
 )
 _EN_HINT = re.compile(r"\b(?:the|and|of|to|is|was|that|with|for|were|have|has|it|at|by)\b", re.I)
 _TOKEN = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
-_NUMERAL = re.compile(r"(?<![\w.,])\d+(?:[.,]\d+)*(?!\w)|\d+(?:[.,]\d+)*")
+_NUMERAL = re.compile(r"(?:(?<!\w)[-\u2212])?\d+(?:[.,]\d+)*")
 _QUOTE = re.compile(r'"([^"\n]{2,})"|“([^”\n]{2,})”|«([^»\n]{2,})»')
 
 
@@ -242,6 +242,8 @@ def detect_language(text: str) -> str:
 
 def _numeral(value: str, language: str) -> str:
     """Normalize thousands and decimal marks to a canonical decimal string."""
+    if value.startswith(("-", "\u2212")):
+        return "-" + _numeral(value[1:], language)
     thousands, decimal = (".", ",") if language == "pt-BR" else (",", ".")
     if re.fullmatch(rf"\d{{1,3}}(?:{re.escape(thousands)}\d{{3}})+", value):
         return value.replace(thousands, "")
@@ -264,7 +266,9 @@ def _spoken(text: str, language: str) -> list[str]:
         tokens = re.findall(r"[^\W\d_]+", clause)
         position = 0
         while position < len(tokens):
-            if tokens[position] not in small and tokens[position] != "mil":
+            if tokens[position] not in small and not (
+                language == "pt-BR" and tokens[position] == "mil"
+            ):
                 position += 1
                 continue
             start, total, group, last = position, 0, 0, None
@@ -312,7 +316,7 @@ def _scaled(text: str, language: str) -> tuple[str, list[str]]:
         return " "
 
     words = "|".join(_SCALES[language])
-    return re.sub(rf"(\d+(?:[.,]\d+)*)\s*({words})\b", read, text, flags=re.I), values
+    return re.sub(rf"({_NUMERAL.pattern})\s*({words})\b", read, text, flags=re.I), values
 
 
 def numbers(text: str, language: str) -> Counter[str]:
@@ -558,7 +562,7 @@ def check(draft: str, output: str, language: str | None = None) -> GuardReport:
                 found.append(Finding(kind, severity, message, *sides))
     fewer = {n for n in before.keys() & after.keys() if before[n] > after[n]}
     more = {n for n in before.keys() & after.keys() if before[n] < after[n]}
-    if fewer and more:
+    if fewer or more:
         found.append(
             Finding(
                 "number_moved", "review", "Repeated numbers differ.", _listed(fewer), _listed(more)
