@@ -118,8 +118,13 @@ def make_server(engine: Engine | None, port: int = 8765) -> ThreadingHTTPServer:
             if self.command != "POST" or self.consumed or self.headers.get("Expect"):
                 return
             size = self.headers.get("Content-Length", "")
-            left = min(int(size), 10 * MAX_BYTES) if size.isascii() and size.isdigit() else 0
+            known = size.isascii() and size.isdigit()
+            left = min(int(size), 10 * MAX_BYTES) if known else 0
             try:
+                if not known:
+                    # Without a usable length, take only what has already been sent.
+                    self.connection.settimeout(0.2)
+                    self.rfile.read1(65536)
                 self.connection.settimeout(3)
                 while left > 0 and (chunk := self.rfile.read(min(left, 65536))):
                     left -= len(chunk)

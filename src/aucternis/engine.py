@@ -16,7 +16,7 @@ from http.client import HTTPConnection, HTTPException
 from typing import Protocol
 from urllib.parse import urlsplit
 
-from .guard import GuardReport, detect_language
+from .guard import GuardReport, detect_language, restore_quotations
 from .spelling import check_all
 
 # Prompt of the open humanizer model (Apache-2.0, jialinyyzz/humanizer). It was trained on
@@ -241,16 +241,17 @@ class Engine:
         for offset in range(self.samples):
             made = self.backend.generate(rewrite_prompt(draft), self.seed + offset, limit)
             tokens += made.tokens or 0
+            text = restore_quotations(draft, made.text)
             if (
                 not made.complete
-                or not made.text.strip()
-                or made.text.strip() == draft.strip()
-                or made.text in seen
+                or not text.strip()
+                or text.strip() == draft.strip()
+                or text in seen
             ):
                 continue
-            seen.add(made.text)
-            report = self.checker(draft, made.text, language)
-            candidates.append(Candidate(made.text, report, self.seed + offset, made.tokens))
+            seen.add(text)
+            report = self.checker(draft, text, language)
+            candidates.append(Candidate(text, report, self.seed + offset, made.tokens))
         chosen = self.selector(draft, candidates)
         if chosen is None:
             # A wrong fact costs more than an unedited sentence, so the draft is returned.

@@ -483,6 +483,60 @@ def _plain_marks(text: str) -> str:
     return re.sub(r"\s+", " ", text.translate(str.maketrans("’‘“”«»", '\'\'""""')))
 
 
+def quotations(text: str) -> list[tuple[int, int, str]]:
+    """Position and words of each quotation, without its marks."""
+    found = []
+    for match in _QUOTE.finditer(text):
+        group = next(n for n in (1, 2, 3) if match[n])
+        found.append((match.start(group), match.end(group), match[group]))
+    return found
+
+
+def restore_quotations(draft: str, output: str) -> str:
+    """Put back the exact words of quotations that a rewrite paraphrased inside the marks.
+
+    Each altered quotation needs one clear counterpart. Otherwise the text stays as it is and
+    the check reports the change.
+    """
+    original, made = quotations(draft), quotations(output)
+    if len(original) != len(made):
+        return output
+
+    def key(text: str) -> str:
+        return _plain_marks(text).strip().rstrip(".,;").lower()
+
+    def words(text: str) -> set[str]:
+        return {w for w in re.findall(r"\w+", _fold(text)) if len(w) > 2}
+
+    left = [item[2] for item in original]
+    changed = []
+    for item in made:
+        same = next((q for q in left if key(q) == key(item[2])), None)
+        if same is None:
+            changed.append(item)
+        else:
+            left.remove(same)
+    pairs = []
+    for start, end, text in changed:
+        scores = sorted(((len(words(q) & words(text)) / max(1, len(words(q) | words(text))), q)
+                         for q in left), reverse=True)
+        if not scores or scores[0][0] < 0.4 or len(scores) > 1 and scores[1][0] == scores[0][0]:
+            return output
+        pairs.append((start, end, text, scores[0][1]))
+    if len({pair[3] for pair in pairs}) != len(pairs):
+        return output
+    for start, end, text, quote in reversed(pairs):
+        quote = quote.strip()
+        if text[:1].isupper() and quote[:1].islower():
+            quote = quote[0].upper() + quote[1:]
+        if text[-1] in ".,;" and quote[-1].isalnum():
+            quote += text[-1]
+        elif text[-1] not in ".,;" and quote[-1] in ".,;":
+            quote = quote[:-1]
+        output = output[:start] + quote + output[end:]
+    return output
+
+
 _TITLES = r"(?:dr|dra|mr|mrs|ms|prof|profa|sr|sra|st|doctor|doutor|doutora|senhor|senhora)"
 
 
@@ -609,7 +663,9 @@ def check(draft: str, output: str, language: str | None = None) -> GuardReport:
     flat = _plain_marks(output)
     for groups in _QUOTE.findall(draft):
         quote = next(item for item in groups if item).strip()
-        if _plain_marks(quote).rstrip(".,;") not in flat:
+        plain = _plain_marks(quote).rstrip(".,;")
+        # A quotation moved to or from a sentence start may change its first letter only.
+        if plain not in flat and plain[:1].swapcase() + plain[1:] not in flat:
             found.append(Finding("quote_changed", "high", "A quotation changed.", draft=quote))
 
     labels = {
