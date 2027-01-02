@@ -172,7 +172,7 @@ _CUES = {
         "attribution": (
             r"segundo|conforme|de acordo com|informou|informaram|informa|disse|disseram|diz|"
             r"afirmou|afirmaram|afirma|anunciou|anunciaram|relatou|relataram|explicou|contou|contaram|falou|falaram|"
-            r"declarou|comunicou|comunica|divulgou|para el[ea]s?|apontam|aponta"
+            r"declarou|confirmou|comunicou|comunica|divulgou|para el[ea]s?|apontam|aponta"
         ),
     },
     "en": {
@@ -543,6 +543,75 @@ def _distinct_labels(text: str, language: str, repeated: set[str]) -> set[str]:
     return {key for key, words in labels.items() if len(words) > 1}
 
 
+_CONDITIONS = {
+    "en": (r"only if|provided that|as long as|on condition that", r"unless", r"if"),
+    "pt-BR": (
+        r"(?:somente|apenas|só) se|desde que|contanto que",
+        r"a menos que|salvo se",
+        r"(?<!-)se|caso haja|caso seja|caso tenha",
+    ),
+}
+
+
+def _conditions(text, language):
+    pattern = "|".join(rf"\b({item})\b" for item in _CONDITIONS[language])
+    return Counter(m.lastindex for m in re.finditer(pattern, text, re.I))
+
+
+def _relations(text):
+    """Explicit named actors in direct clauses, including sentence-initial names."""
+    actor = r"\b([A-ZÀ-ÖØ-Þ][^\W\d_]+)"
+    amounts = {}
+    for match in re.finditer(
+        actor + r" (has|had|tem|tinha|requested|pediu|solicitou|"
+        r"estima|estimou|estimates|estimated) (\d+)\b",
+        text,
+    ):
+        person, verb, number = match.groups()
+        action = (
+            "request"
+            if verb in {"requested", "pediu", "solicitou"}
+            else "estimate"
+            if verb.startswith("estim")
+            else "owns"
+        )
+        amounts.setdefault((person, action), Counter())[number] += 1
+    transfers = set()
+    for match in re.finditer(
+        actor + r" (lent|emprestou|sent|enviou|gave|deu|borrowed|"
+        r"recebeu|received) (?:[\w-]+ ){0,6}?(to|from|a|para|à|de) "
+        r"(?:(?:o|a) )?" + actor,
+        text,
+    ):
+        left, verb, prep, right = match.groups()
+        if verb in {"received", "recebeu", "borrowed"}:
+            if prep in {"from", "de"}:
+                transfers.add((right, left))
+        elif prep not in {"from", "de"}:
+            transfers.add((left, right))
+    return amounts, transfers
+
+
+def _changed_roles(draft, output):
+    before, sent = _relations(draft)
+    after, now = _relations(output)
+    return any(before[k] != after[k] for k in before.keys() & after.keys()) or any(
+        (y, x) in now - sent for x, y in sent - now
+    )
+
+
+def _certainty(text):
+    patterns = (
+        r"possible|possibly|might|perhaps|could|possível|talvez|poderia|possivelmente",
+        r"confirmed|definite|guaranteed|confirmad[oa]s?|garantid[oa]s?|certamente",
+        r"planned|scheduled|planejad[oa]s?|previst[oa]s?",
+        r"completed|finished|concluíd[oa]s?|finalizad[oa]s?",
+        r"cancelled|canceled|cancelad[oa]s?",
+        r"postponed|delayed|adiad[oa]s?|atrasad[oa]s?",
+    )
+    return {i for i, pattern in enumerate(patterns) if _cue_hits(text, pattern)}
+
+
 def check(draft: str, output: str, language: str | None = None) -> GuardReport:
     """Compare a rewrite with its draft and list differences worth reviewing."""
     if not draft.strip():
@@ -611,6 +680,21 @@ def check(draft: str, output: str, language: str | None = None) -> GuardReport:
         quote = next(item for item in groups if item).strip()
         if _plain_marks(quote).rstrip(".,;") not in flat:
             found.append(Finding("quote_changed", "high", "A quotation changed.", draft=quote))
+
+    if _changed_roles(draft, output):
+        found.append(Finding("role", "high", "A named actor or associated amount changed."))
+    if _conditions(draft, lang) != _conditions(output, lang):
+        found.append(Finding("condition", "review", "A condition may have changed."))
+    prior, current = _certainty(draft), _certainty(output)
+    if (
+        (prior and current and prior != current)
+        or (0 in prior) != (0 in current)
+        and (
+            not _cue_hits(draft, _CUES[lang]["uncertainty"])
+            and not _cue_hits(output, _CUES[lang]["uncertainty"])
+        )
+    ):
+        found.append(Finding("certainty", "review", "The stated commitment or status changed."))
 
     labels = {
         "negation": ("Negation differs.", True),

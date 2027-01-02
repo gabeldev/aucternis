@@ -70,7 +70,7 @@ def test_teacher_and_test_denominator():
         def generate(self, *args):
             return c.Generation(GOOD)
 
-    assert c.teacher(row(id=0), Fake())["target"] == GOOD
+    assert c.teacher(row(id=0, split="test"), Fake())["target"] == GOOD
     rows = [
         row(
             language=lang,
@@ -163,7 +163,8 @@ def test_commands_resume_without_training(tmp_path, monkeypatch):
     monkeypatch.setattr(c, "GGUF", hashlib.sha256(b"mock").hexdigest())
     monkeypatch.setattr(c, "QWEN_SHA", c.GGUF)
     deck = list(c.cards())
-    monkeypatch.setattr(c, "cards", lambda: [deck[0], deck[60]])
+    monkeypatch.setattr(c, "MIN_PAIRS", 1)
+    monkeypatch.setattr(c, "cards", lambda count: [deck[0], deck[60]])
     monkeypatch.setattr(c, "guard_ready", lambda: True)
 
     def generate(task, seed=None):
@@ -171,6 +172,7 @@ def test_commands_resume_without_training(tmp_path, monkeypatch):
             return c.Generation(task.split("\n")[-1])
         facts = task.split("only prose. ")[-1]
         words = " a equipe foi para o local" if "pt-BR" in task else " the team was at the site"
+        words = " " + facts.split(",")[0] + words
         return c.Generation(facts + words * 7)
 
     class Server:
@@ -228,6 +230,7 @@ def test_sample_review(tmp_path, monkeypatch):
         if "R1060" in facts:
             return c.Generation("short")
         words = " a equipe foi para o local" if "pt-BR" in task else " the team was at the site"
+        words = " " + facts.split(",")[0] + words
         return c.Generation(facts + words * 7 + " <script>")
 
     class Server:

@@ -84,7 +84,15 @@ certainty and language. Accepted pairs still need human review.</p>"""
             parts.append(
                 f"<div><b>{label} · {len(text.split())} words</b>{escape(text) or '—'}</div>"
             )
-        parts.append("</section></article>")
+        parts.append("</section>")
+        for field in ("attempts", "candidates"):
+            if row.get(field):
+                parts.append(f"<details><summary>{field.title()}</summary>")
+                for attempt in row[field]:
+                    reason = ", ".join(attempt["reasons"]) or "Passed"
+                    parts.append(f"<p>{attempt['seed']} · {escape(reason)}</p>")
+                parts.append("</details>")
+        parts.append("</article>")
     save(path, data)
     tmp = run / "sample.html.tmp"
     tmp.write_text("\n".join(parts + ["</html>"]), encoding="utf8")
