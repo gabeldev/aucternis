@@ -63,11 +63,11 @@ def test_a_refusal_reaches_a_client_that_sent_a_body_without_a_usable_length():
     server = make_server(None, 0)
     Thread(target=server.serve_forever, daemon=True).start()
     try:
-        for _ in range(20):
+        for _ in range(10):
             with socket.create_connection(server.server_address, 5) as client:
                 client.sendall(b"POST /v1/guard HTTP/1.1\r\nHost: 127.0.0.1\r\n"
                                b"Content-Type: application/json\r\nContent-Length: x\r\n\r\n"
-                               + b"y" * 20_000)
+                               + b"y" * 200_000)
                 answer = b""
                 while chunk := client.recv(65536):
                     answer += chunk
