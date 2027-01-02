@@ -57,12 +57,13 @@ For each failed check, quote the exact words of the rewrite in 'evidence'. Other
 empty. An omission lowers completeness and is not a factual inconsistency by itself. Informal
 wording is not a grammatical error. Answer for every item."""
 
-SCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {
-    "type": "array", "items": {"type": "object", "required": ["id", *QUALITY, "evidence"],
-                               "properties": {
-        "id": {"type": "string"}, "evidence": {"type": "string"},
-        **{name: {"type": "integer", "minimum": 1, "maximum": 5} for name in SCALES},
-        **{name: {"type": "boolean"} for name in CHECKS}}}}}}
+SCHEMA = {"type": "object", "additionalProperties": False, "required": ["items"], "properties": {
+    "items": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False, "required": ["id", *QUALITY, "evidence"],
+        "properties": {
+            "id": {"type": "string"}, "evidence": {"type": "string"},
+            **{name: {"type": "integer", "minimum": 1, "maximum": 5} for name in SCALES},
+            **{name: {"type": "boolean"} for name in CHECKS}}}}}}
 
 
 def fingerprint(value: object) -> str:
