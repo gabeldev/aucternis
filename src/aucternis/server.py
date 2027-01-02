@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import socket
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
 from urllib.parse import urlsplit
@@ -118,10 +119,15 @@ def make_server(engine: Engine | None, port: int = 8765) -> ThreadingHTTPServer:
             if self.command != "POST" or self.consumed or self.headers.get("Expect"):
                 return
             size = self.headers.get("Content-Length", "")
-            left = min(int(size), 10 * MAX_BYTES) if size.isascii() and size.isdigit() else 0
+            known = size.isascii() and size.isdigit()
+            left = min(int(size), 10 * MAX_BYTES) if known else 10 * MAX_BYTES
+            until = time.monotonic() + 3
             try:
-                self.connection.settimeout(3)
-                while left > 0 and (chunk := self.rfile.read(min(left, 65536))):
+                # Without a usable length, a short silence is the only sign of the end.
+                self.connection.settimeout(3 if known else 0.2)
+                while left > 0 and time.monotonic() < until:
+                    if not (chunk := self.rfile.read1(min(left, 65536))):
+                        break
                     left -= len(chunk)
             except OSError:
                 pass
