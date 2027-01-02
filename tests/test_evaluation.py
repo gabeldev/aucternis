@@ -118,7 +118,8 @@ def test_judging_is_blind_and_complete():
 
 
 def test_evidence_is_looked_up_in_the_rewrite():
-    assert quoted("", "x") and quoted("a “blue”  Door.", 'It is a "blue" door')
+    assert not quoted("...", "x") and quoted("", "x")
+    assert quoted("a “blue”  Door.", 'It is a "blue" door')
     assert quoted("the cat | sat", "The cat then sat.") and not quoted("dog", "The cat sat.")
 
 
@@ -250,6 +251,7 @@ def test_command_line_goes_from_outputs_to_a_report(tmp_path, monkeypatch, capsy
     assert run(*finish) == 0
     made = json.loads(report.read_text("utf-8"))
     assert [row["system"] for row in made["systems"]] == ["open", "ultra"]
+    assert made["systems"][0]["misquoted_evidence"] == []
     assert made["systems"][0]["targets"]["en"]["quality"]["gap"] == pytest.approx(-9)
     assert [row["language"] for row in made["comparisons"]] == ["en", "pt-BR"]
     assert made["comparisons"][0]["scales"]["meaning"]["difference"] == -40

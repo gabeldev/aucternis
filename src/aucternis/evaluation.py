@@ -250,7 +250,8 @@ def quoted(evidence: str, rewrite: str) -> bool:
     """Tell whether each passage offered as evidence is really in the rewrite."""
     def plain(text: str) -> str:
         return " ".join(text.translate(str.maketrans("“”‘’", "\"\"''")).casefold().split())
-    return all(plain(part).strip(" \"'.,;") in plain(rewrite) for part in evidence.split(" | "))
+    parts = [plain(part).strip(" \"'.,;…") for part in evidence.split(" | ")]
+    return not evidence.strip() or all(part and part in plain(rewrite) for part in parts)
 
 
 # --- Scores ----------------------------------------------------------------------------------
@@ -294,7 +295,7 @@ class Result:
     name: str
     grades: dict[str, dict[str, float]]  # item, metric, 0 to 100
     verdicts: dict[str, dict[str, bool | None]]  # detector, item, strict human verdict
-    misquoted: int = 0  # failed checks whose evidence is not in the rewrite: read these by hand
+    misquoted: tuple[str, ...] = ()  # answers quoting words absent from the rewrite: read by hand
 
     def __post_init__(self) -> None:
         if set(self.verdicts) - set(DETECTORS):
@@ -307,7 +308,7 @@ class Result:
 def summary(result: Result, items: Sequence[Item]) -> dict:
     """Report by language. Only the English part has the shape of the official base score."""
     out = {"system": result.name, "methodology": METHODOLOGY, "official": False,
-           "misquoted_evidence": result.misquoted, "languages": {}}
+           "misquoted_evidence": list(result.misquoted), "languages": {}}
     for language in sorted({i.language for i in items}):
         ids = [i.id for i in items if i.language == language]
         if set(ids) - set(result.grades):
@@ -397,8 +398,9 @@ def read_run(folder: Path, items: Sequence[Item],
         raise ValueError("detector verdicts name a text that was not judged")
     return [Result(name, {i.id: grade([r[name][i.id] for r in reports]) for i in items},
                    verdicts.get(name, {}),
-                   sum(not quoted(r[name][i.id]["evidence"], outputs[name][i.id])
-                       for r in reports for i in items)) for name in sorted(reports[0])]
+                   tuple(f"judge-{n} {i.id}" for n, r in enumerate(reports, 1) for i in items
+                         if not quoted(r[name][i.id]["evidence"], outputs[name][i.id])))
+            for name in sorted(reports[0])]
 
 
 # --- Comparison ------------------------------------------------------------------------------

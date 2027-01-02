@@ -107,7 +107,7 @@ aucternis eval report --items items.json --run private/eval-1 --output private/e
 
 The report has each language apart, paired differences with 95% intervals
 and exact tests corrected for the number of measures. Texts that share a
-`group` count as one observation. It also counts failed checks whose quoted
+`group` count as one observation. It also lists answers whose quoted
 evidence is not in the rewrite, which deserve a human look. It states which
 differences the texts support and names no winner. Add `--verdicts` for
 detector readings and `--targets` for a JSON object of desired values. Targets
