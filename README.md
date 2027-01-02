@@ -1,19 +1,31 @@
 # Aucternis
 
-[![CI](https://github.com/gabeldev/aucternis/actions/workflows/ci.yml/badge.svg)](https://github.com/gabeldev/aucternis/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-![Python](https://img.shields.io/badge/python-3.11%2B-3974a5)
+[![CI](https://github.com/gabeldev/aucternis/actions/workflows/ci.yml/badge.svg)](https://github.com/gabeldev/aucternis/actions/workflows/ci.yml) · [Example report](results/smoke-1/identity.json) · [Evaluation protocol](docs/benchmark.md) · [Apache 2.0](LICENSE)
 
-**Evaluate whether a text editor improves writing while preserving facts and voice.**
+Aucternis is a Python toolkit for evaluating text editors in **English and Brazilian Portuguese**. It checks dataset splits, compares edits against references and prepares blind reviews so readers can judge whether a revision preserves facts and the writer’s voice.
 
-Aucternis is a Python toolkit for Brazilian Portuguese and English. It checks
-dataset splits, benchmarks edits against references and prepares blind review
-packets. The included examples run locally without a model, API key or GPU.
+## When should an editor leave a sentence alone?
 
-## Try it locally
+Consider two examples from the [synthetic test set](data/smoke/records.jsonl).
 
-With Python 3.11 or newer in an activated virtual environment, run these
-commands from the repository root.
+| Task | Original | Reference |
+| --- | --- | --- |
+| Edit a lab note | It should be noted that the control sample was not heated, as described in Rivera (2019, p. 7). This limitation limits the scope of the inference. | The control sample was not heated, as Rivera (2019, p. 7) describes. This limits the scope of the inference. |
+| Keep a joke intact | We named the dog Tuesday because Monday was already taken. He answered to neither. | Unchanged |
+
+The lab note needs a shorter lead-in while preserving the negation and citation. In the second example, an explanatory rewrite could spoil the joke. Aucternis flags missing phrases and unnecessary changes. Human reviewers assess the effect on meaning and voice.
+
+## Run the baseline
+
+You need Python 3.11 or later. The bundled examples run locally on a CPU without an API key or model download.
+
+```sh
+git clone https://github.com/gabeldev/aucternis.git
+cd aucternis
+python -m venv .venv
+```
+
+Activate the environment with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in PowerShell. Then run:
 
 ```sh
 python -m pip install -e .
@@ -21,35 +33,28 @@ aucternis audit --manifest data/smoke/manifest.json --records data/smoke/records
 aucternis bench --manifest data/smoke/manifest.json --records data/smoke/records.jsonl --output runs/identity.json
 ```
 
-The audit checks eight synthetic records. The benchmark copies four held-out
-inputs unchanged to establish a baseline. Open the [example report](results/smoke-1/identity.json)
-to inspect per-case outputs. Choose a new output path for each run.
+The audit checks eight records across three splits. The identity baseline copies each of the four test inputs unchanged. Use a fresh output path for each run.
 
-## What should a good edit preserve?
+## Read the results
 
-The following [synthetic example](data/smoke/records.jsonl) illustrates why a
-shorter sentence still needs a factual check.
+| Field | Expected value | Interpretation |
+| --- | ---: | --- |
+| `exact_reference` | 2 | Copying matches both keep cases and misses both requested edits. |
+| `missing_anchors` | 0 | All seven protected strings survive. |
+| `unnecessary_changes` | 0 | Both keep cases remain untouched. |
 
-| | Brazilian Portuguese |
-| --- | --- |
-| Draft | É importante salientar que, no total, foram coletadas um total de 42 amostras no pátio norte. O resultado não permite inferir a origem do vazamento. |
-| Reference | Foram coletadas 42 amostras no pátio norte. O resultado não permite inferir a origem do vazamento. |
+Open [the full report](results/smoke-1/identity.json) to inspect individual cases. A reference is one acceptable edit. Exact matches alone cannot measure writing quality, and four synthetic cases are too few to estimate real-world performance.
 
-The reference removes repetition while retaining the sample count, location
-and limit on what can be inferred. A reviewer still needs to check meaning
-in context. Some examples call for leaving the draft untouched.
+## Evaluate your own editor
 
-## Choose a workflow
-
-| Goal | Start here |
+| Goal | Resources |
 | --- | --- |
 | Run a local model with llama.cpp | [Reproduction guide](docs/reproduce.md) |
-| Understand metrics and compare runs | [Benchmark protocol](docs/benchmark.md) |
-| Review edits without model labels | [Rubric](docs/editorial-rubric.md) · [Blank CSV](docs/editorial-annotations.csv) |
-| Prepare a corpus for training | [Dataset schema](data/smoke/DATASET_CARD.md) · [Intake checks](docs/pilot-intake.md) |
-| Train with your own approved data | [Colab notebook](notebooks/qlora_colab.ipynb) · [Model scope](docs/MODEL_CARD.md) |
+| Compare runs and interpret metrics | [Benchmark protocol](docs/benchmark.md) |
+| Review outputs without model labels | [Editorial rubric](docs/editorial-rubric.md) · [Annotation template](docs/editorial-annotations.csv) |
+| Prepare a corpus | [Dataset card](data/smoke/DATASET_CARD.md) · [Intake checks](docs/pilot-intake.md) |
+| Train on approved data | [Colab notebook](notebooks/qlora_colab.ipynb) · [Model card](docs/MODEL_CARD.md) |
 
-The four test cases exercise the software. They are too few to estimate
-quality on real-world text. This repository distributes no trained weights.
+The repository ships no trained weights. To run the test suite, install the development dependencies with `python -m pip install -e ".[dev]"` and run `python -m pytest -q`.
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Citation](CITATION.cff) · [Apache 2.0](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Citation](CITATION.cff) · [License](LICENSE)
