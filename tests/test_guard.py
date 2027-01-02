@@ -202,3 +202,47 @@ def test_distinct_repeated_labels(language, first, second):
     output = f"12 {first}."
     assert "number_moved" not in kinds(f"{output} 12 {first}.", output, language)
     assert "number_moved" in kinds(f"{output} 12 {second}.", output, language)
+
+
+@pytest.mark.parametrize(
+    "lang,draft,rewrite,kind",
+    [
+        ("en", "Mara lent 12 tools to Ivo.", "Ivo lent 12 tools to Mara.", "role"),
+        (
+            "pt-BR",
+            "Mara emprestou 12 ferramentas a Ivo.",
+            "Ivo emprestou 12 ferramentas a Mara.",
+            "role",
+        ),
+        (
+            "en",
+            "Mara has 12 seats. Ivo has 20 seats.",
+            "Mara has 20 seats. Ivo has 12 seats.",
+            "role",
+        ),
+        ("pt-BR", "A loja abre se houver luz.", "A loja abre.", "condition"),
+        ("en", "The store opens only if approved.", "The store opens if approved.", "condition"),
+        ("en", "Delivery is possible.", "Delivery is confirmed.", "certainty"),
+        ("pt-BR", "A entrega foi confirmada.", "A entrega é apenas possível.", "certainty"),
+    ],
+)
+def test_role_condition_and_certainty(lang, draft, rewrite, kind):
+    assert kind in kinds(draft, rewrite, lang)
+
+
+@pytest.mark.parametrize(
+    "lang,draft,rewrite",
+    [
+        ("en", "Mara lent 12 tools to Ivo.", "Ivo borrowed 12 tools from Mara."),
+        ("pt-BR", "Mara emprestou 12 ferramentas a Ivo.", "Ivo recebeu 12 ferramentas de Mara."),
+        ("pt-BR", "A entrega ocorre somente se chover.", "A entrega ocorre apenas se chover."),
+        ("en", "If it rains, we leave.", "We leave if it rains."),
+        (
+            "pt-BR",
+            "O evento foi confirmado conforme relatório R900.",
+            "O relatório R900 confirmou o evento.",
+        ),
+    ],
+)
+def test_equivalent_roles_and_conditions(lang, draft, rewrite):
+    assert not kinds(draft, rewrite, lang)

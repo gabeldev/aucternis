@@ -12,8 +12,8 @@ from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
-from .cardcheck import pair_issues
-from .engine import Engine, Generation, LlamaServer
+from .cardcheck import issues, pair_issues
+from .engine import Engine, Generation, LlamaServer, split_passages
 from .guard import detect_language
 from .spelling import check_all, unknown_words
 
@@ -42,9 +42,13 @@ EVENTS = (
 )
 
 
-def cards():
+MIN_PAIRS = 400
+DRAWS = 8
+
+
+def cards(train_cards=180):
     rng = random.Random(SEED)
-    for i in range(240):
+    for i in range(60 + train_cards):
         first, second = rng.sample(range(11, 98), 2)
         place = rng.choice(("Vale", "Porto", "Monte", "Vila")) + rng.choice(
             ("lume", "nora", "vira", "dora", "brisa", "vento")
@@ -104,9 +108,16 @@ def freeze(path, data):
     save(path, data)
 
 
-def prepare(run, sample=False):
+def prepare(run, sample=False, train_cards=None):
     run.mkdir(parents=True, exist_ok=True)
-    deck = list(cards())
+    scope = run / "scope.json"
+    previous = read(scope) if scope.exists() else None
+    if sample and train_cards is not None:
+        raise ValueError("sample size is fixed")
+    count = train_cards if train_cards is not None else (previous["count"] if previous else 180)
+    if count < 1:
+        raise ValueError("positive training card count required")
+    deck = list(cards(count))
     if sample:
         deck = [c for c in deck if c["split"] == "train"][:12]
     freeze(
@@ -118,7 +129,7 @@ def prepare(run, sample=False):
             "teacher": TEACHER,
             "upstream": UPSTREAM,
             "gguf": GGUF,
-            "cards": digest(deck),
+            "reserved": digest([c for c in deck if c["split"] != "train"]),
             "sample": sample,
             "seed": SEED,
             "code": {
@@ -127,6 +138,14 @@ def prepare(run, sample=False):
             },
         },
     )
+    if previous:
+        if count < previous["count"] or digest(deck[: previous["size"]]) != previous["digest"]:
+            raise ValueError("card prefix changed")
+        if count != previous["count"] and (
+            (run / "training-input.json").exists() or (run / "trained.json").exists()
+        ):
+            raise ValueError("cannot expand a run after training starts")
+    save(scope, {"count": count, "size": len(deck), "digest": digest(deck)})
     return [{**c, "language": lang, "uid": f"{c['id']}-{lang}"} for c in deck for lang in LANGS]
 
 
@@ -238,27 +257,69 @@ def stage_time(run, name, rows):
     return sum(sessions.values())
 
 
-def draft(row, generate):
+def draw(cache_dir, seed, task, produce):
+    """Persist completed attempts even if the next call for this row fails."""
+    if cache_dir is None:
+        return produce()
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    path = cache_dir / f"{seed}.json"
+    if not path.exists():
+        value = asdict(produce())
+        save(path, {"input": digest(task), "output": value, "checksum": digest(value)})
+    saved = read(path)
+    if saved["input"] != digest(task) or digest(saved["output"]) != saved["checksum"]:
+        raise ValueError("stale draw")
+    return Generation(**saved["output"])
+
+
+def draft(row, generate, cache_dir=None):
+    training = row.get("split") == "train"
     task = (
         f"Write a fictional {row['genre']} in {row['language']}, about {row['words']} "
         "words (40 to 220), one paragraph. Use every fact, including the exact IDs, "
         "team names, digit quantities and attribution. No new facts. Return only prose. "
         + row["facts"]
     )
+    if training:
+        language = "Brazilian Portuguese (pt-BR)" if row["language"] == "pt-BR" else "English"
+        task = (
+            f"Write a short {row['genre']} in {language}, 45 to 65 words. "
+            "One paragraph, without a heading. Describe only the activity, status, place, "
+            "year, named parties and their exact roles. State each quantity once in digits "
+            "next to its owner and unit. Cite the report ID. No invented context, "
+            "explanations, motives, commentary on the instructions or extra events. "
+            "Return only prose. " + row["facts"]
+        )
+    attempts = []
     for attempt in range(3):
-        made = generate(task, SEED + row["id"] * 3 + attempt)
+        seed = SEED + row["id"] * 3 + attempt
+        made = draw(cache_dir, seed, task, lambda: generate(task, seed))
         text = made.text.strip()
-        if (
-            made.complete
-            and 40 <= len(text.split()) <= 220
-            and detect_language(text) == row["language"]
-            and all(x.casefold() in key(text).split() for x in row["anchors"])
-            and Counter(re.findall(r"\br?\d+\b", text.casefold()))
-            == Counter(re.findall(r"\br?\d+\b", row["facts"].casefold()))
-            and "\n\n" not in text
-        ):
-            return {"draft": text}
-    return {"draft": ""}
+        reasons = []
+        if not made.complete:
+            reasons.append("incomplete")
+        if not 40 <= len(text.split()) <= 220:
+            reasons.append("length")
+        if detect_language(text) != row["language"]:
+            reasons.append("language")
+        if training:
+            reasons.extend(issues(row, text))
+            text = " ".join(text.split())
+            if split_passages(text) != [(text, True)]:
+                reasons.append("format")
+        else:
+            if not all(x.casefold() in key(text).split() for x in row["anchors"]):
+                reasons.append("names")
+            if Counter(re.findall(r"\br?\d+\b", text.casefold())) != Counter(
+                re.findall(r"\br?\d+\b", row["facts"].casefold())
+            ):
+                reasons.append("numbers")
+            if "\n\n" in text:
+                reasons.append("paragraphs")
+        attempts.append({"seed": seed, "reasons": reasons})
+        if not reasons:
+            return {"draft": text, "attempts": attempts}
+    return {"draft": "", "attempts": attempts}
 
 
 def unique(rows):
@@ -270,20 +331,56 @@ def unique(rows):
             yield row
 
 
-def teacher(row, backend):
+def teacher(row, backend, cache_dir=None):
     calls = []
+    training = row.get("split") == "train"
+    decisions = []
 
     class Recorder:
-        def generate(self, *args):
-            made = backend.generate(*args)
+        def generate(self, prompt, seed, limit):
+            made = draw(
+                cache_dir, seed, [prompt, limit], lambda: backend.generate(prompt, seed, limit)
+            )
             calls.append(made)
             return made
 
-    result = Engine(Recorder(), samples=2, seed=SEED + 2 * row["id"]).rewrite(
-        row["draft"], row["language"]
-    )
+    def choose(draft, candidates):
+        valid = []
+        for candidate in candidates:
+            reasons = [f.kind for f in candidate.guard.findings]
+            if not key(candidate.text) or key(candidate.text) == key(draft):
+                reasons.append("copy")
+            reasons.extend(issues(row, candidate.text))
+            decisions.append({"seed": candidate.seed, "reasons": reasons})
+            if not reasons:
+                valid.append(candidate)
+        return valid[0] if valid else None
+
+    if training:
+        engine = Engine(Recorder(), samples=DRAWS, seed=SEED + DRAWS * row["id"], selector=choose)
+    else:
+        engine = Engine(Recorder(), samples=2, seed=SEED + 2 * row["id"])
+    result = engine.rewrite(row["draft"], row["language"])
+    if training:
+        by_seed = {item["seed"]: item for item in decisions}
+        for offset, generation in enumerate(calls):
+            seed = engine.seed + offset
+            if seed not in by_seed:
+                if not generation.complete:
+                    reason = "incomplete"
+                elif not generation.text.strip():
+                    reason = "empty"
+                elif generation.text.strip() == row["draft"].strip():
+                    reason = "copy"
+                else:
+                    reason = "duplicate"
+                decisions.append({"seed": seed, "reasons": [reason]})
+        decisions.sort(key=lambda item: item["seed"])
     return {
         "target": result.text,
+        "draws": len(calls),
+        "candidates": decisions,
+        "selected_seed": next((d["seed"] for d in decisions if not d["reasons"]), None),
         "status": result.status,
         "complete": bool(calls) and any(c.complete for c in calls),
         "truncated_calls": sum(not c.complete for c in calls),
@@ -380,11 +477,14 @@ def main():
         help="inspect 12 bilingual training cards in a separate run",
     )
     parser.add_argument("--workers", type=int, choices=range(1, 5), default=4)
+    parser.add_argument("--train-cards", type=int, help="extend the training prefix on drafts")
     args = parser.parse_args()
+    if args.train_cards is not None and (args.sample or args.action != "drafts"):
+        parser.error("--train-cards is for full drafts only")
     if args.sample and args.action in {"train", "base", "evaluate"}:
         parser.error("sample mode is for drafts, targets and filter only")
     run = args.run
-    rows = prepare(run, args.sample)
+    rows = prepare(run, args.sample, args.train_cards)
     from . import distill
 
     def missing(_):
@@ -392,7 +492,11 @@ def main():
 
     if args.action == "drafts":
         serve_rows(
-            args, rows, lambda r, server: draft(r, lambda task, seed: chat(server, task, seed))
+            args,
+            rows,
+            lambda r, server: draft(
+                r, lambda task, seed: chat(server, task, seed), run / "attempts" / r["uid"]
+            ),
         )
         return
     drafts = stage(run, "drafts", rows, missing)
@@ -401,14 +505,21 @@ def main():
     if args.action == "targets":
         if not guard_ready():
             parser.error("install the signed quantity and truncation fixes from PR 47 first")
-        serve_rows(args, rows, teacher)
+        serve_rows(args, rows, lambda row, server: teacher(row, server, run / "draws" / row["uid"]))
         return
     rows = stage(run, "targets", rows, missing)
     start = perf_counter()
     train = select(rows)
     seal = {"rows": digest(rows), "train": digest(train)}
     if args.action == "filter":
-        freeze(run / "split.json", seal)
+        counts = Counter(r["language"] for r in train)
+        seal["scope"] = digest(read(run / "scope.json"))
+        split = run / "split.json"
+        if split.exists() and read(split)["scope"] == seal["scope"]:
+            freeze(split, seal)
+        else:
+            save(split, seal)
+        print("Still needed", {lang: max(0, MIN_PAIRS - counts[lang]) for lang in LANGS})
         print("Training pairs", Counter(r["language"] for r in train))
         print(
             "Card review",
@@ -419,11 +530,14 @@ def main():
 
             review(run, drafts, rows, train, perf_counter() - start)
         return
+    seal["scope"] = digest(read(run / "scope.json"))
     if read(run / "split.json") != seal:
         parser.error("data changed after filtering")
     if args.action == "train":
-        if any(not any(r["language"] == lang for r in train) for lang in LANGS):
-            parser.error("missing training language")
+        counts = Counter(r["language"] for r in train)
+        if any(counts[lang] < MIN_PAIRS for lang in LANGS):
+            parser.error(f"need {MIN_PAIRS} distinct accepted pairs per language")
+        freeze(run / "training-input.json", seal)
         distill.train(run, train)
         return
     test = [r for r in rows if r["split"] == "test"]
