@@ -321,6 +321,9 @@ def _scaled(text: str, language: str) -> tuple[str, list[str]]:
 
 def numbers(text: str, language: str) -> Counter[str]:
     """Count quantities, with digits and number words in one form."""
+    # Compact item lists and parenthesized year ranges use ASCII hyphens as separators.
+    text = re.sub(r"(?im)^([ \t]*)-(?=\d+[ \t]+(?:itens|items?)\b)", r"\1", text)
+    text = re.sub(r"(\(\d{4}\)\s*)-(?=\d{4}\b)", r"\1 ", text)
     rest, values = _scaled(text, language)
     values += [_numeral(item, language) for item in _NUMERAL.findall(rest)]
     values += _spoken(rest, language)
@@ -529,6 +532,17 @@ def _listed(items: Iterable[str]) -> str:
     return ", ".join(sorted(items))
 
 
+def _distinct_labels(text: str, language: str, repeated: set[str]) -> set[str]:
+    """Use the next word as a rough label, without attempting to parse noun phrases."""
+    labels: dict[str, set[str]] = {}
+    for match in re.finditer(rf"({_NUMERAL.pattern})\s+([^\W\d_]+)", text):
+        value = _numeral(match[1], language)
+        label = match[2].casefold()
+        if value in repeated and label not in {"and", "or", "of", "e", "ou", "de"}:
+            labels.setdefault(value, set()).add(label)
+    return {key for key, words in labels.items() if len(words) > 1}
+
+
 def check(draft: str, output: str, language: str | None = None) -> GuardReport:
     """Compare a rewrite with its draft and list differences worth reviewing."""
     if not draft.strip():
@@ -562,6 +576,10 @@ def check(draft: str, output: str, language: str | None = None) -> GuardReport:
                 found.append(Finding(kind, severity, message, *sides))
     fewer = {n for n in before.keys() & after.keys() if before[n] > after[n]}
     more = {n for n in before.keys() & after.keys() if before[n] < after[n]}
+    if fewer and not more:
+        fewer = _distinct_labels(old_dates, lang, fewer)
+    elif more and not fewer:
+        more = _distinct_labels(new_dates, lang, more)
     if fewer or more:
         found.append(
             Finding(
