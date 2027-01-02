@@ -1,4 +1,4 @@
-"""Controlled bilingual editing pairs and conservative reference checks."""
+"""Offline bilingual distillation from fictional fact cards."""
 
 import argparse
 import hashlib
@@ -6,251 +6,304 @@ import json
 import random
 import re
 from collections import Counter
-from dataclasses import asdict, dataclass
 from pathlib import Path
 
-BASE = "Qwen/Qwen2.5-1.5B-Instruct"
-REVISION = "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
+from .engine import Engine, Generation, LlamaServer
+from .guard import detect_language
+from .spelling import check_all, unknown_words
+
+BASE = "Qwen/Qwen3.5-4B"
+REVISION = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+TEACHER = "jialinyyzz/humanizer"
+UPSTREAM = "2e57b6528a4070c33f3e09ca24e3325a84272f68"
+GGUF = "2229574dec5178629575ee4a153dfee7d9e924ab997d0ad9d2ac622b67e44834"
 SEED = 731
-# Disjoint IDs, event domains, amounts and years, including across languages.
-DOMAINS = {
-    "train": (0, 256, (("caixas", "boxes"), ("livros", "books"), ("sacos", "bags"))),
-    "dev": (1, 24, (("mapas", "maps"),)),
-    "test": (2, 48, (("kits", "kits"),)),
-}
+LANGS = ("pt-BR", "en")
+GENRES = ("local news", "personal letter", "field notes", "memo", "diary", "bulletin")
+EVENTS = (
+    "restoring trail signs",
+    "cataloguing books",
+    "repairing boats",
+    "planting trees",
+    "sewing costumes",
+    "inspecting bridges",
+    "sorting parcels",
+    "painting murals",
+    "installing benches",
+    "collecting samples",
+)
 
 
-@dataclass(frozen=True)
-class Pair:
-    language: str
-    draft: str
-    target: str
-    clauses: tuple[str, str]
+def cards():
+    rng = random.Random(SEED)
+    for i in range(240):
+        first, second = rng.sample(range(11, 98), 2)
+        place = rng.choice(("Vale", "Porto", "Monte", "Vila")) + rng.choice(
+            ("lume", "nora", "vira", "dora", "brisa", "vento")
+        )
+        event = rng.choice(EVENTS)
+        mode = rng.choice(("planned, not confirmed", "completed", "delayed", "cancelled"))
+        year = rng.randrange(2031, 2051)
+        left, right = rng.sample(("Lira", "Nilo", "Vega", "Sabi", "Turi", "Duna"), 2)
+        detail = rng.choice(
+            (
+                f"Team {left}: {first} units. Team {right}: {second} units.",
+                f"{left} lent {first} tools to {right} for {second} days.",
+                f"{left} requested {max(first, second)} seats. {right} had {min(first, second)}.",
+                f"{left} estimates {first} hours. {right} disputes this and suggests {second}.",
+            )
+        )
+        yield {
+            "anchors": [left, right, place],
+            "id": i,
+            "split": "test" if i < 40 else "dev" if i < 60 else "train",
+            "genre": GENRES[i % len(GENRES)],
+            "words": rng.choice((60, 100, 145, 190)),
+            "facts": f"{place}, {year}. {event}, status: {mode}. "
+            f"{detail} "
+            f"Source: report R{i + 1000}.",
+        }
 
 
-def pairs(split: str) -> list[Pair]:
-    index, size, nouns = DOMAINS[split]
-    rng = random.Random(SEED + index)
-    rows = []
-    for i in range(size):
-        a, b = rng.sample(range(10 + 100 * index, 100 + 100 * index), 2)
-        year = 2020 + 10 * index + rng.randrange(10)
-        left, right, source = (f"{prefix}{index + 7}{i:03}" for prefix in "ABR")
-        for j, lang in enumerate(("pt-BR", "en")):
-            noun = nouns[i % len(nouns)][j]
-            verb = (
-                ("recebeu", "não recebeu", "pode receber", "devolveu"),
-                ("received", "did not receive", "may receive", "returned"),
-            )[j]
-            first = f"{left} {verb[i % 4]} {a} {noun}"
-            second = f"{right} {verb[(i // 4) % 4]} {b} {noun}"
-            when = ("em", "in")[j] + f" {year}"
-            credit = ("segundo", "according to")[j] + f" {source}"
-            filler = ("Cabe destacar que", "It is worth noting that")[j]
-            join = ("e", "and")[j]
-            if index == 2:
-                draft = f"{when.capitalize()}, {first}, {credit}. {second}, {credit}, {when}."
-            elif (i // 16) % 2:
-                draft = f"{credit[0].upper() + credit[1:]}, {first} {when}. "
-                draft += f"{credit[0].upper() + credit[1:]}, {second} {when}."
-            else:
-                draft = f"{filler}, {credit}, {first} {join} {second} {when}."
-            target = f"{credit[0].upper() + credit[1:]}, {when}, {first} {join} {second}."
-            rows.append(Pair(lang, draft, target, (first, second)))
-    return rows
+def key(text):
+    return " ".join(re.findall(r"\w+", text.casefold()))
 
 
-def fingerprint(rows):
-    data = json.dumps([asdict(row) for row in rows], sort_keys=True)
-    return hashlib.sha256(data.encode()).hexdigest()
-
-
-def prompt(tokenizer, row):
-    task = (
-        "Reescreva de forma concisa. Preserve todos os fatos. Retorne só o texto."
-        if row.language == "pt-BR"
-        else "Rewrite concisely. Preserve every fact. Return only the text."
-    )
-    return tokenizer.apply_chat_template(
-        [{"role": "user", "content": task + "\n" + row.draft}],
-        tokenize=True,
-        add_generation_prompt=True,
-    )
-
-
-def example(tokenizer, row):
-    prefix = prompt(tokenizer, row)
-    answer = tokenizer.encode(row.target, add_special_tokens=False) + [tokenizer.eos_token_id]
-    return {"input_ids": prefix + answer, "labels": [-100] * len(prefix) + answer}
-
-
-def score(row, output, complete):
-    """Measure exact forms separately from token and role retention."""
-
-    def tokens(text):
-        return re.findall(r"\w+", text.casefold())
-
-    actual = tokens(output)
-    expected = tokens(row.target)
-
-    def anchors(words):
-        return Counter(w for w in words if any(c.isdigit() for c in w))
-
-    clauses = all(
-        any(actual[i : i + len(part)] == part for i in range(len(actual)))
-        for part in map(tokens, row.clauses)
-    )
-    return {
-        "incomplete": not complete,
-        "copy": actual == tokens(row.draft),
-        "anchor_match": anchors(actual) == anchors(expected),
-        "both_clauses": clauses,
-        "exact_complete": complete and actual == expected,
-    }
-
-
-FROZEN = {
-    "train": "9f825fcea3977c8b5cde467460174bd9f8459251e87be44fb1018f54b9d97c46",
-    "dev": "cf3882b6d2388fea47878db401aaf49eae407b21151e5614e90378315da79ebe",
-    "test": "ade11abc1847127d37fd10c6799b6f6ea0d33c33f68fe9d5ff8c71dac59d25e6",
-}
-
-
-def manifest():
-    hashes = {s: fingerprint(pairs(s)) for s in DOMAINS}
-    if hashes != FROZEN:
-        raise ValueError("synthetic split fingerprint mismatch")
-    return {
-        "base": BASE,
-        "revision": REVISION,
-        "seed": SEED,
-        "splits": hashes,
-        "recipe": hashlib.sha256(Path(__file__).read_text(encoding="utf8").encode()).hexdigest(),
-    }
-
-
-def train(model, tokenizer, directory):
-    from peft import LoraConfig, get_peft_model
-    from transformers import DataCollatorForSeq2Seq, Trainer, TrainingArguments
-
-    adapter = get_peft_model(
-        model,
-        LoraConfig(
-            task_type="CAUSAL_LM",
-            target_modules=["q_proj", "v_proj"],
-            r=8,
-            lora_alpha=16,
-            lora_dropout=0.0,
-            revision=REVISION,
-        ),
-    )
-    config = TrainingArguments(
-        output_dir=str(directory),
-        seed=SEED,
-        data_seed=SEED,
-        bf16=True,
-        per_device_train_batch_size=4,
-        gradient_accumulation_steps=4,
-        num_train_epochs=1,
-        learning_rate=0.0001,
-        warmup_steps=3,
-        save_strategy="no",
-        report_to="none",
-        logging_steps=4,
-        optim="adamw_torch",
-        full_determinism=True,
-    )
-    trainer = Trainer(
-        model=adapter,
-        args=config,
-        train_dataset=[example(tokenizer, row) for row in pairs("train")],
-        data_collator=DataCollatorForSeq2Seq(tokenizer, label_pad_token_id=-100),
-    )
-    result = trainer.train()
-    adapter.save_pretrained(directory / "adapter", safe_serialization=True)
-    return result.metrics
-
-
-def evaluate(model, tokenizer, rows):
-    import torch
-    from transformers import GenerationConfig
-
-    config = GenerationConfig(
-        max_new_tokens=96,
-        do_sample=False,
-        num_beams=1,
-        pad_token_id=tokenizer.pad_token_id,
-        eos_token_id=tokenizer.eos_token_id,
-    )
-    model.eval()
-    totals = {"pt-BR": Counter(), "en": Counter()}
-    details = []
-    with torch.inference_mode():
-        for row in rows:
-            ids = torch.tensor([prompt(tokenizer, row)], device=model.device)
-            sequence = model.generate(
-                input_ids=ids, attention_mask=torch.ones_like(ids), generation_config=config
-            )[0, ids.size(1) :].tolist()
-            output = tokenizer.decode(sequence, skip_special_tokens=True)
-            flags = score(row, output, tokenizer.eos_token_id in sequence)
-            counts = totals[row.language]
-            counts["n"] += 1
-            counts.update(flags)
-            details.append({"draft": row.draft, "output": output, **flags})
-    return {"counts": totals, "rows": details}
+def digest(data):
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
 def save(path, data):
-    with path.open("x", encoding="utf8") as stream:
-        json.dump(data, stream, ensure_ascii=False, indent=2)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf8")
+    tmp.replace(path)
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf8"))
+
+
+def freeze(path, data):
+    if path.exists() and read(path) != data:
+        raise ValueError(f"input changed: {path.name}")
+    save(path, data)
+
+
+def prepare(run):
+    run.mkdir(parents=True, exist_ok=True)
+    deck = list(cards())
+    freeze(
+        run / "manifest.json",
+        {
+            "student": BASE,
+            "revision": REVISION,
+            "teacher": TEACHER,
+            "upstream": UPSTREAM,
+            "gguf": GGUF,
+            "cards": digest(deck),
+            "seed": SEED,
+            "code": {
+                p: digest(Path(__file__).with_name(p + ".py").read_text(encoding="utf8"))
+                for p in ("community", "distill", "engine", "guard", "spelling")
+            },
+        },
+    )
+    return [{**c, "language": lang, "uid": f"{c['id']}-{lang}"} for c in deck for lang in LANGS]
+
+
+def stage(run, name, rows, produce):
+    directory = run / name
+    directory.mkdir(exist_ok=True)
+    results = []
+    for row in rows:
+        path = directory / (row["uid"] + ".json")
+        if not path.exists():
+            result = produce(row)
+            save(path, {"input": digest(row), "result": result, "checksum": digest(result)})
+        record = read(path)
+        if record["input"] != digest(row) or record["checksum"] != digest(record["result"]):
+            raise ValueError("stale stage input")
+        results.append({**row, **record["result"]})
+    return results
+
+
+def draft(row, generate):
+    task = (
+        f"Write a fictional {row['genre']} in {row['language']}, about {row['words']} "
+        "words (40 to 220), one paragraph. Use every fact, including the exact IDs, "
+        "team names, digit quantities and attribution. No new facts. Return only prose. "
+        + row["facts"]
+    )
+    for attempt in range(3):
+        made = generate(task, SEED + row["id"] * 3 + attempt)
+        text = made.text.strip()
+        if (
+            made.complete
+            and 40 <= len(text.split()) <= 220
+            and detect_language(text) == row["language"]
+            and all(x.casefold() in key(text).split() for x in row["anchors"])
+            and Counter(re.findall(r"\br?\d+\b", text.casefold()))
+            == Counter(re.findall(r"\br?\d+\b", row["facts"].casefold()))
+            and "\n\n" not in text
+        ):
+            return {"draft": text}
+    return {"draft": ""}
+
+
+def unique(rows):
+    seen = set()
+    for row in rows:
+        token = key(row["draft"])
+        if token and token not in seen:
+            seen.add(token)
+            yield row
+
+
+def teacher(row, backend):
+    calls = []
+
+    class Recorder:
+        def generate(self, *args):
+            made = backend.generate(*args)
+            calls.append(made)
+            return made
+
+    result = Engine(Recorder(), samples=2, seed=SEED + 2 * row["id"]).rewrite(
+        row["draft"], row["language"]
+    )
+    return {
+        "target": result.text,
+        "status": result.status,
+        "complete": bool(calls) and any(c.complete for c in calls),
+        "truncated_calls": sum(not c.complete for c in calls),
+    }
+
+
+def select(rows):
+    seen = {key(r["draft"]) for r in rows}
+    seen.update(key(r["target"]) for r in rows if r["split"] != "train")
+    selected = []
+    for r in rows:
+        if r["split"] != "train":
+            continue
+        text = r["target"]
+        norm = key(text)
+        if (
+            norm
+            and norm not in seen
+            and r["complete"]
+            and r["status"] == "rewritten"
+            and not check_all(r["draft"], text, r["language"]).findings
+        ):
+            seen.add(norm)
+            selected.append(r)
+    return selected
+
+
+def measure(row, answer):
+    raw, lang = row["draft"], row["language"]
+    text = answer.text
+    report = check_all(raw, text, lang)
+    missing, share = unknown_words(raw, text, lang)
+    return {
+        "findings": len(report.findings),
+        "flagged": bool(report.findings),
+        "damaged": any(f.kind == "misspelled" for f in report.findings),
+        "unknown_types": len(missing),
+        "unknown_share": share,
+        "copy": key(text) == key(raw),
+        "incomplete": not answer.complete or not text.strip(),
+        "usable": bool(text.strip())
+        and answer.complete
+        and not report.findings
+        and key(text) != key(raw),
+    }
+
+
+def summarize(rows):
+    report = {}
+    for lang in LANGS:
+        group = [r for r in rows if r["language"] == lang]
+        if not group:
+            raise ValueError("empty language split")
+        stats = {}
+        for model in ("teacher", "base", "adapter"):
+            totals = Counter()
+            for r in group:
+                answer = (
+                    Generation(r["target"], complete=r["complete"])
+                    if model == "teacher"
+                    else (Generation(**r[model]))
+                )
+                totals.update(measure(r, answer))
+            stats[model] = {k: v / len(group) for k, v in totals.items()}
+        a, b, t = stats["adapter"], stats["base"], stats["teacher"]
+        passed = (
+            len(group) >= 30
+            and a["usable"] >= b["usable"] + 0.05
+            and a["usable"] >= t["usable"] - 0.05
+            and a["damaged"] <= 0.05
+            and a["incomplete"] <= 0.05
+            and a["copy"] <= 0.10
+        )
+        report[lang] = {"n": len(group), "models": stats, "pass": passed}
+    return report
+
+
+def guard_ready():
+    return check_all("It was −8°C.", "It was 8°C.", "en").status == "high"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["audit", "train", "dev", "test"])
-    parser.add_argument("--run", type=Path)
+    parser.add_argument("action", choices=("drafts", "targets", "filter", "train", "evaluate"))
+    parser.add_argument("--run", type=Path, required=True)
+    parser.add_argument("--gguf", type=Path)
+    parser.add_argument("--server", default="http://127.0.0.1:18145")
     args = parser.parse_args()
-    info = manifest()
-    if args.action == "audit":
-        print(json.dumps(info, indent=2))
-        return
     run = args.run
-    if run is None:
-        parser.error("--run is required")
-    if args.action != "train":
-        if json.loads((run / "manifest.json").read_text()) != info:
-            parser.error("recipe or data mismatch")
-        if (run / f"{args.action}.json").exists():
-            parser.error("report already exists")
+    rows = prepare(run)
+    from . import distill
 
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer, enable_full_determinism
+    def missing(_):
+        raise ValueError("complete earlier stages first")
 
-    if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
-        parser.error("a BF16 CUDA GPU is required")
-    enable_full_determinism(SEED)
+    if args.action == "drafts":
+        generate = distill.generator()
+        stage(run, "drafts", rows, lambda row: draft(row, generate))
+        return
+    rows = list(unique(stage(run, "drafts", rows, missing)))
+    print("Valid drafts", Counter((r["split"], r["language"]) for r in rows))
+    if args.action == "targets":
+        if not guard_ready():
+            parser.error("install the signed quantity and truncation fixes from PR 47 first")
+        if not args.gguf:
+            parser.error("--gguf is required")
+        with args.gguf.open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != GGUF:
+                parser.error("wrong teacher weights")
+        backend = LlamaServer(args.server)
+        props = backend.request("GET", "/props")
+        if Path(props.get("model_path", "")).resolve() != args.gguf.resolve():
+            parser.error("teacher server model_path mismatch")
+        freeze(run / "teacher.json", {"build": props.get("build_info"), "sha256": GGUF})
+        stage(run, "targets", rows, lambda row: teacher(row, backend))
+        return
+    rows = stage(run, "targets", rows, missing)
+    train = select(rows)
+    seal = {"rows": digest(rows), "train": digest(train)}
+    if args.action == "filter":
+        freeze(run / "split.json", seal)
+        print("Training pairs", Counter(r["language"] for r in train))
+        return
+    if read(run / "split.json") != seal:
+        parser.error("data changed after filtering")
     if args.action == "train":
-        run.mkdir(parents=True, exist_ok=False)
-        save(run / "manifest.json", info)
-    tokenizer = AutoTokenizer.from_pretrained(BASE, revision=REVISION)
-    model = AutoModelForCausalLM.from_pretrained(
-        BASE,
-        revision=REVISION,
-        dtype=torch.bfloat16,
-        use_safetensors=True,
-        attn_implementation="eager",
-    ).to("cuda")
-    if args.action == "train":
-        save(run / "training.json", train(model, tokenizer, run))
-    else:
-        from peft import PeftModel
-
-        rows = pairs(args.action)
-        baseline = evaluate(model, tokenizer, rows)
-        adapted = PeftModel.from_pretrained(model, str(run / "adapter"), local_files_only=True)
-        result = evaluate(adapted, tokenizer, rows)
-        save(run / f"{args.action}.json", {"base": baseline, "adapter": result})
-        print(json.dumps([baseline["counts"], result["counts"]], indent=2))
+        if any(not any(r["language"] == lang for r in train) for lang in LANGS):
+            parser.error("missing training language")
+        distill.train(run, train)
+        return
+    distill.evaluate(run, [r for r in rows if r["split"] == "test"])
 
 
 if __name__ == "__main__":

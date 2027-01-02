@@ -1,58 +1,186 @@
-import re
-from itertools import combinations
+from dataclasses import asdict
 
-from aucternis.community import DOMAINS, FROZEN, example, fingerprint, pairs, score
+import pytest
 
+from aucternis import community as c
+from aucternis import distill as d
 
-def test_disjoint_frozen_splits():
-    anchors = []
-    for split, count in zip(DOMAINS, [512, 48, 96], strict=True):
-        rows = pairs(split)
-        assert len({row.draft for row in rows}) == count
-        assert fingerprint(rows) == FROZEN[split]
-        anchors.append({n for row in rows for n in re.findall(r"\d+", row.draft)})
-        for row in rows:
-            assert row.draft != row.target
-            assert all(part in row.draft and part in row.target for part in row.clauses)
-            assert score(row, row.target, True)["exact_complete"]
-    for a, b in combinations(anchors, 2):
-        assert a.isdisjoint(b)
+DRAFT = "The team sent 12 maps to the local office."
+GOOD = "The team sent 12 maps to the local office today."
 
 
-def test_swapping_roles_survives_bag_of_numbers_but_fails_clauses():
-    for row in pairs("dev")[:2]:
-        a, b = (part.split()[0] for part in row.clauses)
-        swapped = row.target.replace(a, "#").replace(b, a).replace("#", b)
-        scores = score(row, swapped, True)
-        assert scores["anchor_match"]
-        assert not scores["both_clauses"]
-        assert not scores["exact_complete"]
+def row(**kwargs):
+    return dict(
+        {
+            "uid": "1-en",
+            "language": "en",
+            "draft": DRAFT,
+            "split": "train",
+            "target": GOOD,
+            "complete": True,
+            "status": "rewritten",
+        },
+        **kwargs,
+    )
 
 
-def test_copies_omissions_and_truncation():
-    row = pairs("dev")[2]
-    assert score(row, row.draft, True)["copy"]
-    assert not score(row, row.target, False)["exact_complete"]
-    assert not score(row, row.target.replace("não ", ""), True)["both_clauses"]
-    assert not score(row, "", False)["anchor_match"]
+def test_split_and_resume(tmp_path):
+    rows = c.prepare(tmp_path)
+    assert len(rows) == 480
+    assert len({r["facts"] for r in rows}) == 240
+    for a, b in zip(rows[::2], rows[1::2], strict=True):
+        assert a["id"] == b["id"] and a["split"] == b["split"]
+        assert a["language"] != b["language"]
+    c.stage(tmp_path, "drafts", rows[:1], lambda _: {"draft": "saved"})
+    calls = []
+    result = c.stage(tmp_path, "drafts", rows[:2], lambda r: calls.append(r) or {"draft": "new"})
+    assert calls == rows[1:2] and result[0]["draft"] == "saved"
+    with pytest.raises(ValueError, match="stale"):
+        c.stage(tmp_path, "drafts", [{**rows[0], "facts": "changed"}], None)
 
 
-def test_prompt_mask_and_eos():
-    row = pairs("train")[0]
+def test_draft_retry():
+    card = {**next(c.cards()), "language": "en"}
+    text = card["facts"] + " the example" * 21
+    seq = iter([c.Generation(text, complete=False), c.Generation("short"), c.Generation(text)])
+    assert c.draft(card, lambda *_: next(seq))["draft"] == text
+    assert not c.draft(card, lambda *_: c.Generation(text * 9))["draft"]
 
-    class Tokenizer:
-        eos_token_id = 7
 
-        def apply_chat_template(self, messages, **kwargs):
-            assert row.draft in messages[0]["content"]
-            assert row.target not in messages[0]["content"]
-            return [1, 2]
+def test_only_clean_training_outputs():
+    bad = [
+        row(target=DRAFT.upper()),
+        row(target=GOOD.replace("12", "19")),
+        row(complete=False),
+        row(status="kept"),
+        row(status="review"),
+    ]
+    assert c.select(bad + [row(), row()]) == [row()]
+    assert not c.select([row(), row(split="test")])
+    assert len(list(c.unique([row(), row(draft=DRAFT.upper())]))) == 1
+    with pytest.raises(ValueError, match="reserved"):
+        d.example(None, row(split="dev"))
 
-        def encode(self, text, **kwargs):
-            assert text == row.target
-            return [3, 4]
 
-    assert example(Tokenizer(), row) == {
-        "input_ids": [1, 2, 3, 4, 7],
-        "labels": [-100, -100, 3, 4, 7],
-    }
+def test_teacher_and_test_denominator():
+    class Fake:
+        def generate(self, *args):
+            return c.Generation(GOOD)
+
+    assert c.teacher(row(id=0), Fake())["target"] == GOOD
+    rows = [
+        row(
+            language=lang,
+            split="test",
+            base=asdict(c.Generation(DRAFT)),
+            adapter=asdict(c.Generation("", complete=False)),
+        )
+        for lang in c.LANGS
+    ]
+    for group in c.summarize(rows).values():
+        assert not group["pass"]
+        assert group["models"]["adapter"]["incomplete"] == 1
+        assert group["models"]["base"]["copy"] == 1
+
+
+def test_latest_complete_checkpoint(tmp_path):
+    for n in [5, 10, 15]:
+        path = tmp_path / f"checkpoint-{n}"
+        path.mkdir()
+        if n != 15:
+            c.save(path / "ready.json", n)
+    assert d.checkpoint(tmp_path).name == "checkpoint-10"
+
+
+def test_cpu_forward_without_training(tmp_path):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("peft")
+    from tokenizers import Tokenizer
+    from tokenizers.models import WordLevel
+    from tokenizers.pre_tokenizers import Whitespace
+    from transformers import (
+        PreTrainedTokenizerFast,
+        Qwen3_5ForCausalLM,
+        Qwen3_5TextConfig,
+    )
+
+    raw = Tokenizer(WordLevel({"<pad>": 0, "<eos>": 1, "<unk>": 2, "team": 3}, unk_token="<unk>"))
+    raw.pre_tokenizer = Whitespace()
+    tok = PreTrainedTokenizerFast(
+        tokenizer_object=raw,
+        pad_token="<pad>",
+        eos_token="<eos>",
+        unk_token="<unk>",
+        chat_template="{{ messages[0]['content'] }}",
+    )
+    cfg = Qwen3_5TextConfig(
+        vocab_size=4,
+        hidden_size=16,
+        intermediate_size=32,
+        num_hidden_layers=2,
+        num_attention_heads=2,
+        num_key_value_heads=2,
+        head_dim=8,
+        linear_num_key_heads=2,
+        linear_num_value_heads=2,
+        linear_key_head_dim=8,
+        linear_value_head_dim=8,
+        layer_types=["linear_attention", "full_attention"],
+        tie_word_embeddings=True,
+    )
+    model = Qwen3_5ForCausalLM(cfg)
+    trainer = d.trainer_for(tmp_path, [row()], model, tok, cpu=True)
+    batch = next(iter(trainer.get_train_dataloader()))
+    assert batch["labels"][0, 0] == -100 and batch["labels"][0, -1] == 1
+    with torch.inference_mode():
+        trainer.model.eval()
+        assert torch.isfinite(trainer.model(**batch).loss)
+    assert d.decoder(trainer.model, tok, limit=2)("team").tokens in (1, 2)
+
+
+def test_commands_resume_without_training(tmp_path, monkeypatch):
+    import hashlib
+    import sys
+
+    pytest.importorskip("torch")
+    run = tmp_path / "run"
+    gguf = tmp_path / "mock.gguf"
+    gguf.write_bytes(b"mock")
+    monkeypatch.setattr(c, "GGUF", hashlib.sha256(b"mock").hexdigest())
+    deck = list(c.cards())
+    monkeypatch.setattr(c, "cards", lambda: [deck[0], deck[60]])
+    monkeypatch.setattr(c, "guard_ready", lambda: True)
+
+    def generate(task, seed=None):
+        if seed is None:
+            return c.Generation(task.split("\n")[-1])
+        facts = task.split("only prose. ")[-1]
+        words = " a equipe foi para o local" if "pt-BR" in task else " the team was at the site"
+        return c.Generation(facts + words * 7)
+
+    class Server:
+        def __init__(self, address):
+            pass
+
+        def request(self, *args):
+            return {"model_path": str(gguf)}
+
+        def generate(self, prompt, *args):
+            text = prompt.split("\n\n")[-3]
+            return c.Generation(text + (" hoje" if "equipe" in text else " today"))
+
+    def simulate_training(directory, rows):
+        assert len(rows) == 2 and all(r["split"] == "train" for r in rows)
+        (directory / "adapter").mkdir()
+        (directory / "adapter" / "adapter_model.safetensors").write_bytes(b"fixture")
+        c.save(directory / "trained.json", {"adapter": d.identity(directory)})
+
+    monkeypatch.setattr(c, "LlamaServer", Server)
+    monkeypatch.setattr(d, "generator", lambda *args: generate)
+    monkeypatch.setattr(d, "train", simulate_training)
+    for action in ("drafts", "targets", "filter", "train", "evaluate", "evaluate"):
+        monkeypatch.setattr(
+            sys, "argv", ["community", action, "--run", str(run), "--gguf", str(gguf)]
+        )
+        c.main()
+    assert c.read(run / "report.json")["en"]["n"] == 1
