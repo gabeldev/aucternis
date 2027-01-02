@@ -157,3 +157,48 @@ def test_wrong_short_dates_are_still_high():
 )
 def test_reviewed_cases(draft, output, language, status):
     assert check(draft, output, language or "pt-BR").status == status
+
+
+def test_english_mil_terminates():
+    import subprocess
+    import sys
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from aucternis.guard import numbers; assert numbers('a mil thick', 'en') == {}",
+        ],
+        check=True,
+        timeout=3,
+    )
+
+
+def test_repeated_quantity_removed():
+    assert "number_moved" in kinds("We sent 12 bags and kept 12 books.", "We sent 12 bags.", "en")
+
+
+def test_negative_temperature():
+    assert check("It was −8°C.", "It was 8°C.", "en").status == "high"
+
+
+@pytest.mark.parametrize("text", ["(2020)-2021", "(2020) -2021", "2020-2021"])
+def test_year_range(text):
+    assert set(numbers(text, "en")) == {"2020", "2021"}
+
+
+def test_compact_list_and_temperature():
+    assert set(numbers("-5 itens\n-6 items\n-8°C\n−9 itens", "pt-BR")) == {"5", "6", "-8", "-9"}
+
+
+@pytest.mark.parametrize(
+    "language,first,second",
+    [
+        ("en", "books", "maps"),
+        ("pt-BR", "livros", "mapas"),
+    ],
+)
+def test_distinct_repeated_labels(language, first, second):
+    output = f"12 {first}."
+    assert "number_moved" not in kinds(f"{output} 12 {first}.", output, language)
+    assert "number_moved" in kinds(f"{output} 12 {second}.", output, language)

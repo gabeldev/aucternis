@@ -29,17 +29,18 @@ def unknown_words(draft: str, output: str, language: str) -> tuple[set[str], flo
     words = _WORD.findall(output.replace("’", "'"))
     source = _WORD.findall(draft.lower().replace("’", "'"))
     known = {part for word in source for part in (word, *word.split("-"))}
-    fresh = set()
+    known.update(_INFORMAL)
+    fresh = []
     for word in words:
         if word != word.lower() or _PRONOUN.search(word):
             # Names, terms such as eSIM, and verb forms such as "enviá-lo" are not in dictionaries.
             continue
         word = word.removesuffix("'s").removesuffix("'")
         for part in (word,) if "'" in word else word.split("-"):
-            if part and part not in known | _INFORMAL:
-                fresh.add(part)
-    missing = set(_dictionary(language).unknown(fresh))
-    return missing, len(missing) / max(1, len(words))
+            if part and part not in known:
+                fresh.append(part)
+    missing = set(_dictionary(language).unknown(set(fresh)))
+    return missing, sum(part in missing for part in fresh) / max(1, len(words))
 
 
 def check_all(draft: str, output: str, language: str | None = None) -> GuardReport:

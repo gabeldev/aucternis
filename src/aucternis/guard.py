@@ -194,7 +194,7 @@ _PT_HINT = re.compile(
 )
 _EN_HINT = re.compile(r"\b(?:the|and|of|to|is|was|that|with|for|were|have|has|it|at|by)\b", re.I)
 _TOKEN = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
-_NUMERAL = re.compile(r"(?<![\w.,])\d+(?:[.,]\d+)*(?!\w)|\d+(?:[.,]\d+)*")
+_NUMERAL = re.compile(r"(?:(?<!\w)[-\u2212])?\d+(?:[.,]\d+)*")
 _QUOTE = re.compile(r'"([^"\n]{2,})"|“([^”\n]{2,})”|«([^»\n]{2,})»')
 
 
@@ -242,6 +242,8 @@ def detect_language(text: str) -> str:
 
 def _numeral(value: str, language: str) -> str:
     """Normalize thousands and decimal marks to a canonical decimal string."""
+    if value.startswith(("-", "\u2212")):
+        return "-" + _numeral(value[1:], language)
     thousands, decimal = (".", ",") if language == "pt-BR" else (",", ".")
     if re.fullmatch(rf"\d{{1,3}}(?:{re.escape(thousands)}\d{{3}})+", value):
         return value.replace(thousands, "")
@@ -264,7 +266,9 @@ def _spoken(text: str, language: str) -> list[str]:
         tokens = re.findall(r"[^\W\d_]+", clause)
         position = 0
         while position < len(tokens):
-            if tokens[position] not in small and tokens[position] != "mil":
+            if tokens[position] not in small and not (
+                language == "pt-BR" and tokens[position] == "mil"
+            ):
                 position += 1
                 continue
             start, total, group, last = position, 0, 0, None
@@ -312,11 +316,14 @@ def _scaled(text: str, language: str) -> tuple[str, list[str]]:
         return " "
 
     words = "|".join(_SCALES[language])
-    return re.sub(rf"(\d+(?:[.,]\d+)*)\s*({words})\b", read, text, flags=re.I), values
+    return re.sub(rf"({_NUMERAL.pattern})\s*({words})\b", read, text, flags=re.I), values
 
 
 def numbers(text: str, language: str) -> Counter[str]:
     """Count quantities, with digits and number words in one form."""
+    # Compact item lists and parenthesized year ranges use ASCII hyphens as separators.
+    text = re.sub(r"(?im)^([ \t]*)-(?=\d+[ \t]+(?:itens|items?)\b)", r"\1", text)
+    text = re.sub(r"(\(\d{4}\)\s*)-(?=\d{4}\b)", r"\1 ", text)
     rest, values = _scaled(text, language)
     values += [_numeral(item, language) for item in _NUMERAL.findall(rest)]
     values += _spoken(rest, language)
@@ -525,6 +532,17 @@ def _listed(items: Iterable[str]) -> str:
     return ", ".join(sorted(items))
 
 
+def _distinct_labels(text: str, language: str, repeated: set[str]) -> set[str]:
+    """Use the next word as a rough label, without attempting to parse noun phrases."""
+    labels: dict[str, set[str]] = {}
+    for match in re.finditer(rf"({_NUMERAL.pattern})\s+([^\W\d_]+)", text):
+        value = _numeral(match[1], language)
+        label = match[2].casefold()
+        if value in repeated and label not in {"and", "or", "of", "e", "ou", "de"}:
+            labels.setdefault(value, set()).add(label)
+    return {key for key, words in labels.items() if len(words) > 1}
+
+
 def check(draft: str, output: str, language: str | None = None) -> GuardReport:
     """Compare a rewrite with its draft and list differences worth reviewing."""
     if not draft.strip():
@@ -558,7 +576,11 @@ def check(draft: str, output: str, language: str | None = None) -> GuardReport:
                 found.append(Finding(kind, severity, message, *sides))
     fewer = {n for n in before.keys() & after.keys() if before[n] > after[n]}
     more = {n for n in before.keys() & after.keys() if before[n] < after[n]}
-    if fewer and more:
+    if fewer and not more:
+        fewer = _distinct_labels(old_dates, lang, fewer)
+    elif more and not fewer:
+        more = _distinct_labels(new_dates, lang, more)
+    if fewer or more:
         found.append(
             Finding(
                 "number_moved", "review", "Repeated numbers differ.", _listed(fewer), _listed(more)

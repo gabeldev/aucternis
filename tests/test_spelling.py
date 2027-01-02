@@ -31,3 +31,8 @@ def test_ordinary_words_missing_from_dictionaries_are_accepted():
     assert unknown_words("x", text, "en")[0] == set()
     verbs = "Vamos pegar o texto para revisá-lo, enviá-lo e aprová-lo hoje."
     assert unknown_words("x", verbs, "pt-BR")[0] == set()
+
+
+def test_repeated_damage_counts_each_occurrence():
+    output = "the " * 90 + "fotgrfia concrso celualr " * 4
+    assert check_all("the photo", output, "en").findings[-1].kind == "misspelled"

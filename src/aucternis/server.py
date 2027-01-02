@@ -82,10 +82,11 @@ def make_server(engine: Engine | None, port: int = 8765) -> ThreadingHTTPServer:
             self.wfile.write(data)
 
         def trusted(self) -> None:
-            if _host(f"//{self.headers.get('Host', '')}") not in LOOPBACK:
+            host = self.headers.get("Host", "").lower()
+            if _host(f"//{host}") not in LOOPBACK:
                 raise RequestError(403, "unexpected host")
             origin = self.headers.get("Origin")
-            if origin and _host(origin) not in LOOPBACK:
+            if origin is not None and origin.lower() != f"http://{host}":
                 raise RequestError(403, "unexpected origin")
 
         def body(self) -> dict:

@@ -67,6 +67,8 @@ def rewrite(args: argparse.Namespace) -> int:
 
 
 def guard(args: argparse.Namespace) -> int:
+    if args.draft == args.rewrite == "-":
+        raise ValueError("only one guard input can use stdin")
     report = check_all(read_text(args.draft), read_text(args.rewrite), args.language)
     emit(json.dumps(report.as_dict(), ensure_ascii=False, indent=2))
     return 2 if report.status == "high" else 0
