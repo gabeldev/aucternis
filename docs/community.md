@@ -5,11 +5,18 @@ quantized desktop model. Keep all run files on a persistent local volume.
 
 ## Provenance
 
-* The draft writer and student are the same
+* The trainable student uses this
   [Qwen3.5-4B revision](https://huggingface.co/Qwen/Qwen3.5-4B/tree/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a).
   Its [license](https://huggingface.co/Qwen/Qwen3.5-4B/blob/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/LICENSE)
   is Apache-2.0. The local loader uses safetensors and the text model,
   disables thinking in the chat template and loads no remote code.
+* Drafts and untrained baseline answers use the text-only BF16
+  [GGUF conversion](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF/tree/8d43d974efc48399cb58957ad49c8b26bf5a109c).
+  The converter declares Apache-2.0 and names Qwen/Qwen3.5-4B as the source
+  without identifying its exact upstream commit. The pinned file digest is
+  `23ac53ca9a982b6e5f400a8d0efc97cf70734192e47ecd4babd8e7e0a53ed579`.
+  The two BF16 runtimes can differ in tokenization, templates and numerics.
+  A measured change may include runtime differences as well as adapter effects.
 * The Open engine uses two samples from
   [humanizer 12B](https://huggingface.co/jialinyyzz/humanizer/tree/2e57b6528a4070c33f3e09ca24e3325a84272f68).
   Its [NOTICE](https://huggingface.co/jialinyyzz/humanizer/blob/2e57b6528a4070c33f3e09ca24e3325a84272f68/NOTICE)
@@ -50,7 +57,7 @@ Test rows and outputs remain local.
 ## Setup
 
 Use Linux, Python 3.11, a single BF16 GPU, a persistent RUN directory and
-a current CUDA llama-server build supporting Gemma 4. Confirm compute
+a current CUDA llama-server build supporting Qwen3.5 and Gemma 4. Confirm compute
 authorization and credit before starting. Install the CUDA version of
 PyTorch 2.8.0 for the driver. Run from a checkout containing this recipe
 and the local engine fixes. To combine the two open changes without
@@ -60,8 +67,8 @@ recipe branch with the engine commit available locally.
 ```bash
 src=$(mktemp -d)
 git archive 7610710182f10190e0768acfa9355c07d85264de | tar -x -C "$src"
-cp src/aucternis/{community,distill,sample}.py "$src/src/aucternis/"
-cp tests/test_community.py "$src/tests/"
+cp src/aucternis/{community,distill,sample,cardcheck}.py "$src/src/aucternis/"
+cp tests/test_{community,cardcheck,parallel}.py "$src/tests/"
 cd "$src"
 ```
 
@@ -70,11 +77,37 @@ llama-server version and launch arguments locally. No paid service is needed.
 
 ```bash
 python -m pip install -e . torch==2.8.0 transformers==5.9.0 peft==0.19.1 accelerate==1.13.0 pyspellchecker==0.8.4 pytest==8.4.2
-python -m pytest tests/test_community.py
-export RUN="$HOME/aucternis-runs/distill-v1"
+python -m pytest tests/test_{community,cardcheck,parallel}.py
+PYTHONPATH=src python tests/test_cardcheck.py
+export RUN="$HOME/aucternis-runs/distill-gguf-v2"
+export QWEN="$HOME/models/Qwen3.5-4B-BF16.gguf"
+hf download ggml-org/Qwen3.5-4B-GGUF Qwen3.5-4B-BF16.gguf --revision 8d43d974efc48399cb58957ad49c8b26bf5a109c --local-dir "$HOME/models"
 export GGUF="$HOME/models/humanizer-12b-Q4_K_M.gguf"
 hf download jialinyyzz/humanizer humanizer-12b-Q4_K_M.gguf --revision 2e57b6528a4070c33f3e09ca24e3325a84272f68 --local-dir "$HOME/models"
 ```
+
+## Parallel inference
+
+Run just one server at a time. Use a separate terminal with the same
+absolute model paths. Start the Qwen server for drafts and again for base.
+
+```bash
+llama-server -m "$QWEN" --host 127.0.0.1 --port 18145 -ngl 99 -c 16384 -np 4 --jinja --chat-template-kwargs '{"enable_thinking":false}'
+```
+
+Use this teacher server for targets only.
+
+```bash
+llama-server -m "$GGUF" --host 127.0.0.1 --port 18145 -ngl 99 -c 16384 -np 4
+```
+
+The client defaults to four concurrent rows. Use --workers 1 through 4
+to reduce pressure. Each teacher row still uses the original two draws,
+in order. The client checks the local file digest, /props model path and
+slot count before outstanding work. Keep the same server build and slot
+configuration on resume. Qwen uses chat completions with thinking off.
+The teacher uses raw completions. Stop the server before training or
+running the trained adapter.
 
 ## Inspect a small sample first
 
@@ -83,16 +116,11 @@ genre twice, with one draft per language per card. No development or
 test outputs enter this run. Sample mode cannot train or evaluate.
 
 ```bash
-export SAMPLE="$HOME/aucternis-runs/sample-v1"
-python -m aucternis.community drafts --sample --run "$SAMPLE"
+export SAMPLE="$HOME/aucternis-runs/sample-gguf-v2"
+python -m aucternis.community drafts --sample --run "$SAMPLE" --gguf "$QWEN"
 ```
 
-After drafts finish, start the teacher in another terminal with the
-same GGUF path. Stop it after targets finish.
-
-```bash
-llama-server -m "$GGUF" --host 127.0.0.1 --port 18145 -ngl 99 -c 4096 -np 1
-```
+After drafts finish, stop Qwen and start the teacher as above.
 
 In the original terminal run the remaining stages.
 
@@ -105,40 +133,52 @@ Open sample.html locally to inspect the facts, draft and Open output
 for each planned entry, including rejections. A kept output is the original
 draft. Inspect accepted pairs for factual drift before expanding the run.
 Keep this file local. The text-free sample.json contains decisions, counts
-per language and seconds per stage. Draft and target times sum completed
-rows including retries, writer initialization and GGUF verification.
-They exclude server startup, idle time and work interrupted before a row
-was saved. Filter time covers selection and sealing before report rendering.
+per language and seconds per stage. Draft and target times sum the elapsed time to the
+last completed row of each session. Concurrent requests overlap. Server
+startup, GGUF verification and work after the last checkpoint are excluded. Filter time covers selection and sealing before report rendering.
 Rerun the same commands after an interruption. Completed rows and their
 timings are retained. Use a fresh directory for the full experiment because
 deduplication there also considers the reserved splits.
 
 ## Full experiment
 
+Start Qwen for the following command.
+
 ```bash
-python -m aucternis.community drafts --run "$RUN"
+python -m aucternis.community drafts --run "$RUN" --gguf "$QWEN"
 ```
 
 Drafts get up to three attempts with temperature 0.8 and top-p 0.95.
 Require 40–220 words, requested language, names and digit anchors, a single
 paragraph and EOS. Check valid counts before spending more time.
-Start the teacher after the draft process exits. In another terminal run
+Switch from Qwen to the teacher after the draft process exits. In another terminal run
 the targets command with the same environment variables and Python environment.
 Use an absolute model path. The client checks /props and the GGUF SHA-256.
-
-```bash
-llama-server -m "$GGUF" --host 127.0.0.1 --port 18145 -ngl 99 -c 4096 -np 1
-```
 
 ```bash
 python -m aucternis.community targets --run "$RUN" --gguf "$GGUF"
 python -m aucternis.community filter --run "$RUN"
 ```
 
-Stop llama-server before loading the student. Filter rejects copies,
+Stop the teacher. Start Qwen again to cache the greedy baseline.
+Keep the test outputs sealed from model selection.
+
+```bash
+python -m aucternis.community base --run "$RUN" --gguf "$QWEN"
+```
+
+Stop Qwen before loading the student. Filter rejects copies,
 incomplete, skipped, kept or flagged rewrites. It deduplicates normalized
 word sequences against drafts, reserved outputs and earlier targets.
-Inspect train-only examples and counts for both languages before training.
+Both draft and target must also pass a separate training-only card check.
+It matches the location, named participants, report, year, digit quantities,
+activity stems, status, modality and supported subject/quantity patterns
+for allocations, loans, requests and disputed estimates. An unsupported
+wording goes to review. Expect false rejections on paraphrases. Extra claims
+can escape all checks, especially if they reuse the same entities. Inspect
+accepted pairs against their cards before authorizing any training.
+The synthetic probe prints language, mutation, count, guard flags and
+combined flags. It uses constructed patterns and cannot estimate real accuracy.
 A clean guard can still miss incorrect prose. Development cards are reserved
 for inspection. Evaluation never trains on filtered test targets.
 
@@ -161,11 +201,9 @@ checkpoint, or starts over if none exists. A completed adapter is sealed
 before evaluation. Do not change run files or load untrusted checkpoints.
 For a different recipe use a fresh directory.
 
-For 480 drafts averaging 200 tokens, 1.5 attempts, 960 teacher samples and
-160 student evaluations, plan for about 176k student-side generation tokens
-and 192k teacher tokens. At assumed 6–20 and 18–40 tokens/s respectively,
-generation takes about 3.8–11.1 hours. Allow 0.5–2 more hours for setup
-and training on one L4 24 GB. Budget **roughly 4.5–13.5 hours**.
-This is a planning range, not measured throughput. Slow fallback kernels,
-retries and long answers can exceed it. Re-estimate from the first completed
-rows before committing a full allocation.
+Use a fresh folder for this GGUF recipe. Existing Transformers runs remain
+readable with their original code and must not mix with these generations.
+To budget the 240 cards, multiply each 12-card sample generation time by
+20 as a rough starting point. Account separately for model loading,
+baseline evaluation, adapter training and trained inference. Throughput
+depends on batch occupancy, generation lengths, retries and hardware.

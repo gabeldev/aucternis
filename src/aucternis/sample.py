@@ -2,7 +2,8 @@
 
 from html import escape
 
-from .community import LANGS, key, read, save
+from .cardcheck import pair_issues
+from .community import LANGS, key, read, save, stage_time
 from .spelling import check_all
 
 
@@ -20,7 +21,8 @@ def decision(row, accepted):
     if key(row["target"]) == key(row["draft"]):
         return "Copy"
     report = check_all(row["draft"], row["target"], row["language"])
-    return ", ".join(f.kind for f in report.findings) or "Duplicate target"
+    reasons = [f.kind for f in report.findings] + pair_issues(row)
+    return ", ".join(reasons) or "Duplicate target"
 
 
 def review(run, drafts, targets, selected, filter_seconds):
@@ -35,13 +37,10 @@ def review(run, drafts, targets, selected, filter_seconds):
             "accepted": len(ids & accepted),
         }
 
-    def elapsed(stage, rows):
-        return sum(read(run / stage / (r["uid"] + ".json"))["seconds"] for r in rows)
-
     path = run / "sample.json"
     seconds = {
-        "drafts": elapsed("drafts", drafts),
-        "targets": elapsed("targets", targets),
+        "drafts": stage_time(run, "drafts", drafts),
+        "targets": stage_time(run, "targets", targets),
         "filter": read(path)["seconds"]["filter"] if path.exists() else filter_seconds,
     }
     data = {

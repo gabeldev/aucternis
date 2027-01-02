@@ -52,34 +52,28 @@ def example(tokenizer, row):
     return {"input_ids": prefix + target, "labels": [-100] * len(prefix) + target}
 
 
-def generator(adapter=None):
+def generator(adapter):
     from peft import PeftModel
 
     model, tokenizer = load()
-    if adapter:
-        model = PeftModel.from_pretrained(model, str(adapter), local_files_only=True)
+    model = PeftModel.from_pretrained(model, str(adapter), local_files_only=True)
     return decoder(model, tokenizer)
 
 
 def decoder(model, tokenizer, limit=640):
     import torch
-    from transformers import GenerationConfig, set_seed
+    from transformers import GenerationConfig
 
     model.eval()
 
     @torch.inference_mode()
-    def generate(task, seed=None):
-        options = {}
-        if seed is not None:
-            set_seed(seed)
-            options = {"temperature": 0.8, "top_p": 0.95}
+    def generate(task):
         ids = torch.tensor([prompt(tokenizer, task)], device=model.device)
         config = GenerationConfig(
             max_new_tokens=limit,
-            do_sample=seed is not None,
+            do_sample=False,
             pad_token_id=tokenizer.pad_token_id,
             eos_token_id=tokenizer.eos_token_id,
-            **options,
         )
         out = model.generate(
             input_ids=ids, attention_mask=torch.ones_like(ids), generation_config=config
@@ -162,19 +156,17 @@ def train(run, rows):
 
 
 def evaluate(run, rows):
-    import gc
-
-    import torch
+    from functools import cache
 
     if read(run / "trained.json")["adapter"] != identity(run):
         raise ValueError("adapter mismatch")
     freeze(run / "evaluation.json", read(run / "trained.json"))
-    for name in ("base", "adapter"):
-        generate = generator(run / "adapter" if name == "adapter" else None)
-        rows = stage(run, name, rows, lambda r, fn=generate: {name: asdict(fn(instruction(r)))})
-        del generate
-        gc.collect()
-        torch.cuda.empty_cache()
+
+    @cache
+    def trained():
+        return generator(run / "adapter")
+
+    rows = stage(run, "adapter", rows, lambda r: {"adapter": asdict(trained()(instruction(r)))})
     report = summarize(rows)
     save(run / "report.json", report)
     print(report)

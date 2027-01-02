@@ -48,6 +48,9 @@ def test_draft_retry():
 
 
 def test_only_clean_training_outputs():
+    card = list(c.cards())[60]
+    raw = card["facts"]
+    good = row(**card, draft=raw, target=raw + " Today.")
     bad = [
         row(target=DRAFT.upper()),
         row(target=GOOD.replace("12", "19")),
@@ -55,8 +58,8 @@ def test_only_clean_training_outputs():
         row(status="kept"),
         row(status="review"),
     ]
-    assert c.select(bad + [row(), row()]) == [row()]
-    assert not c.select([row(), row(split="test")])
+    assert c.select(bad + [good, good]) == [good]
+    assert not c.select([good, {**good, "split": "test"}])
     assert len(list(c.unique([row(), row(draft=DRAFT.upper())]))) == 1
     with pytest.raises(ValueError, match="reserved"):
         d.example(None, row(split="dev"))
@@ -138,6 +141,17 @@ def test_cpu_forward_without_training(tmp_path):
     assert d.decoder(trainer.model, tok, limit=2)("team").tokens in (1, 2)
 
 
+def mock_request(path, model, payload, generate):
+    if path == "/props":
+        return {"model_path": str(model), "total_slots": 4}
+    assert path == "/v1/chat/completions"
+    assert payload["chat_template_kwargs"] == {"enable_thinking": False}
+    task = payload["messages"][0]["content"]
+    assert payload["temperature"] == (0.8 if task.startswith("Write") else 0.0)
+    result = generate(task, payload["seed"] if payload["temperature"] else None)
+    return {"choices": [{"message": {"content": result.text}, "finish_reason": "stop"}]}
+
+
 def test_commands_resume_without_training(tmp_path, monkeypatch):
     import hashlib
     import sys
@@ -147,6 +161,7 @@ def test_commands_resume_without_training(tmp_path, monkeypatch):
     gguf = tmp_path / "mock.gguf"
     gguf.write_bytes(b"mock")
     monkeypatch.setattr(c, "GGUF", hashlib.sha256(b"mock").hexdigest())
+    monkeypatch.setattr(c, "QWEN_SHA", c.GGUF)
     deck = list(c.cards())
     monkeypatch.setattr(c, "cards", lambda: [deck[0], deck[60]])
     monkeypatch.setattr(c, "guard_ready", lambda: True)
@@ -162,8 +177,8 @@ def test_commands_resume_without_training(tmp_path, monkeypatch):
         def __init__(self, address):
             pass
 
-        def request(self, *args):
-            return {"model_path": str(gguf)}
+        def request(self, method, path, payload=None):
+            return mock_request(path, gguf, payload, generate)
 
         def generate(self, prompt, *args):
             text = prompt.split("\n\n")[-3]
@@ -178,7 +193,7 @@ def test_commands_resume_without_training(tmp_path, monkeypatch):
     monkeypatch.setattr(c, "LlamaServer", Server)
     monkeypatch.setattr(d, "generator", lambda *args: generate)
     monkeypatch.setattr(d, "train", simulate_training)
-    for action in ("drafts", "targets", "filter", "train", "evaluate", "evaluate"):
+    for action in ("drafts", "targets", "filter", "train", "base", "evaluate", "evaluate"):
         monkeypatch.setattr(
             sys, "argv", ["community", action, "--run", str(run), "--gguf", str(gguf)]
         )
@@ -204,6 +219,7 @@ def test_sample_review(tmp_path, monkeypatch):
     weights.write_bytes(b"fixture")
     monkeypatch.setattr(c, "GGUF", hashlib.sha256(b"fixture").hexdigest())
     monkeypatch.setattr(c, "guard_ready", lambda: True)
+    monkeypatch.setattr(c, "QWEN_SHA", c.GGUF)
     calls = []
 
     def generate(task, seed):
@@ -218,8 +234,8 @@ def test_sample_review(tmp_path, monkeypatch):
         def __init__(self, address):
             pass
 
-        def request(self, *args):
-            return {"model_path": str(weights)}
+        def request(self, method, path, payload=None):
+            return mock_request(path, weights, payload, generate)
 
         def generate(self, prompt, *args):
             text = prompt.split("\n\n")[-3]
@@ -227,7 +243,6 @@ def test_sample_review(tmp_path, monkeypatch):
                 return c.Generation(text, complete=False)
             return c.Generation(text + (" hoje" if "equipe" in text else " today"))
 
-    monkeypatch.setattr(d, "generator", lambda: generate)
     monkeypatch.setattr(c, "LlamaServer", Server)
     run("drafts")
     assert len(calls) == 28
@@ -239,7 +254,7 @@ def test_sample_review(tmp_path, monkeypatch):
     for lang in c.LANGS:
         assert summary["languages"][lang] == {"planned": 12, "valid": 11, "accepted": 10}
     assert set(summary["seconds"]) == {"drafts", "targets", "filter"}
-    assert summary["seconds"] == {"drafts": 24, "targets": 22, "filter": 1}
+    assert summary["seconds"] == {"drafts": 48, "targets": 44, "filter": 1}
     page = (tmp_path / "sample.html").read_text(encoding="utf8")
     assert "<script>" not in page and "&lt;script&gt;" in page
     assert page.count("<article") == 24
@@ -254,6 +269,6 @@ def test_sample_review(tmp_path, monkeypatch):
     assert c.read(tmp_path / "sample.json")["seconds"] == summary["seconds"]
     with pytest.raises(ValueError, match="input changed"):
         c.prepare(tmp_path)
-    for action in ("train", "evaluate"):
+    for action in ("train", "base", "evaluate"):
         with pytest.raises(SystemExit):
             run(action)
