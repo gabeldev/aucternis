@@ -14,6 +14,8 @@ DRAFT = 'According to Ana Reis, "children are welcome, provided they come with a
      '"Children are welcome, provided they come with an adult," says Ana Reis.'),
     ("Ana Reis says “children are welcome if they come with an adult”.",
      "Ana Reis says “children are welcome, provided they come with an adult”."),
+    ("'Kids may come if an adult is with them', says Ana Reis.",
+     '"Children are welcome, provided they come with an adult", says Ana Reis.'),
 ])
 def test_a_paraphrased_quotation_gets_its_words_back(output, expected):
     made = restore_quotations(DRAFT, output)

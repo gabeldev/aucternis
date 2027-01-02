@@ -498,9 +498,13 @@ def restore_quotations(draft: str, output: str) -> str:
     Each altered quotation needs one clear counterpart. Otherwise the text stays as it is and
     the check reports the change.
     """
-    original, made = quotations(draft), quotations(output)
+    original, source = quotations(draft), output
+    if len(original) > len(quotations(output)):
+        # Some rewrites switch to single marks. An apostrophe never follows a space.
+        output = re.sub(r"(?<![\w'])'(?=\w)([^'\"\n]{8,})'(?!\w)", r'"\1"', output)
+    made = quotations(output)
     if len(original) != len(made):
-        return output
+        return source
 
     def key(text: str) -> str:
         return _plain_marks(text).strip().rstrip(".,;").lower()
@@ -520,17 +524,19 @@ def restore_quotations(draft: str, output: str) -> str:
     for start, end, text in changed:
         scores = sorted(((len(words(q) & words(text)) / max(1, len(words(q) | words(text))), q)
                          for q in left), reverse=True)
-        if not scores or scores[0][0] < 0.4 or len(scores) > 1 and scores[1][0] == scores[0][0]:
-            return output
+        # With one quotation left on each side there is nothing to confuse it with.
+        least = 0.1 if len(left) == len(changed) == 1 else 0.3
+        if not scores or scores[0][0] < least or len(scores) > 1 and scores[1][0] == scores[0][0]:
+            return source
         quote = scores[0][1]
         # Words moved outside the marks would appear twice if the whole quotation came back.
         before = re.split(r"[.!?\n]", output[: start - 1])[-1]
         after = re.split(r"[.!?\n]", output[end + 1 :])[0]
         if key(text) in key(quote) or words(before + " " + after) & (words(quote) - words(text)):
-            return output
+            return source
         pairs.append((start, end, text, quote))
     if len({pair[3] for pair in pairs}) != len(pairs):
-        return output
+        return source
     for start, end, text, quote in reversed(pairs):
         quote = quote.strip()
         if text[:1].isupper() and quote[:1].islower():
