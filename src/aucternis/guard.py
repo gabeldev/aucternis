@@ -522,7 +522,13 @@ def restore_quotations(draft: str, output: str) -> str:
                          for q in left), reverse=True)
         if not scores or scores[0][0] < 0.4 or len(scores) > 1 and scores[1][0] == scores[0][0]:
             return output
-        pairs.append((start, end, text, scores[0][1]))
+        quote = scores[0][1]
+        # Words moved outside the marks would appear twice if the whole quotation came back.
+        before = re.split(r"[.!?\n]", output[: start - 1])[-1]
+        after = re.split(r"[.!?\n]", output[end + 1 :])[0]
+        if key(text) in key(quote) or words(before + " " + after) & (words(quote) - words(text)):
+            return output
+        pairs.append((start, end, text, quote))
     if len({pair[3] for pair in pairs}) != len(pairs):
         return output
     for start, end, text, quote in reversed(pairs):

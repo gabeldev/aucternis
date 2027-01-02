@@ -25,6 +25,8 @@ def test_a_paraphrased_quotation_gets_its_words_back(output, expected):
     'Ana Reis says "the gate opens at nine".',  # another sentence, not a paraphrase
     "Ana Reis says children may come with an adult.",  # the marks are gone
     '"Children are welcome," says Ana Reis, "provided they come with an adult."',  # split
+    'Ana Reis says children "are welcome, provided they come with an adult".',  # part outside
+    'Children "can come, provided they come with an adult", says Ana Reis.',
 ])
 def test_an_unclear_quotation_is_left_for_the_check(output):
     assert restore_quotations(DRAFT, output) == output
