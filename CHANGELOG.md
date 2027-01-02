@@ -8,6 +8,8 @@
 - Discard rewrites full of words that do not exist, a common fault of small quantized models.
 - Add `aucternis serve`: the same functions as a local HTTP API.
 - Add agreement and verifier scoring against independent human labels.
+- Add `aucternis eval`: blind judging on eight quality measures, with detector readings kept apart,
+  sealed final sets and paired comparisons for each language.
 
 ## 0.1.0
 

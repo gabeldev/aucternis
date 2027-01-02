@@ -5,6 +5,7 @@ import json
 import sys
 from pathlib import Path
 
+from . import evaluation
 from .benchmark import evaluate
 from .corpus import load_corpus
 from .editing import Edit, LocalEditor
@@ -71,6 +72,49 @@ def guard(args: argparse.Namespace) -> int:
     return 2 if report.status == "high" else 0
 
 
+def read_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def eval_prepare(args: argparse.Namespace) -> int:
+    official = args.official.read_text(encoding="utf-8").split() if args.official else ()
+    outputs = {}
+    for pair in args.system:
+        name, _, path = pair.partition("=")
+        if not name or not path or name in outputs:
+            raise ValueError("--system expects one NAME=FILE for each system")
+        outputs[name] = read_json(Path(path))
+    count = evaluation.prepare(
+        args.run, evaluation.load_items(args.items, official), outputs, args.seed, args.size)
+    print(f"Wrote {count} blind packets for each of {evaluation.JUDGES} judges.")
+    return 0
+
+
+def eval_report(args: argparse.Namespace) -> int:
+    items = evaluation.load_items(args.items)
+    verdicts = read_json(args.verdicts) if args.verdicts else {}
+    results = evaluation.read_run(args.run, items, verdicts)
+    targets = read_json(args.targets) if args.targets else None
+    report = {"systems": [], "comparisons": []}
+    for result in results:
+        row = evaluation.summary(result, items)
+        if targets:
+            row["targets"] = evaluation.against(row, targets)
+        report["systems"].append(row)
+    for number, first in enumerate(results):
+        for second in results[number + 1:]:
+            for language in sorted({i.language for i in items}):
+                part = [i for i in items if i.language == language]
+                row = evaluation.compare(first, second, part)
+                report["comparisons"].append({"language": language, **row})
+    write_new(args.output, json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+    for row in report["systems"]:
+        for language, part in row["languages"].items():
+            print(f"{row['system']} {language}: quality {part['quality']:.2f}"
+                  f" on {part['texts']} texts")
+    return 0
+
+
 def serve(args: argparse.Namespace) -> int:
     engine = None
     if args.server:
@@ -129,12 +173,29 @@ def main() -> int:
         command.add_argument("--samples", type=positive, default=4)
         command.add_argument("--seed", type=int, default=1)
         command.add_argument("--timeout", type=positive, default=300)
+    study = commands.add_parser("eval", help="judge rewrites on eight quality measures")
+    steps = study.add_subparsers(dest="step", required=True)
+    ready = steps.add_parser("prepare", help="write blind packets for three judges")
+    ready.add_argument("--system", required=True, action="append", metavar="NAME=FILE",
+                       help="JSON object with one rewrite per item id; repeat for each system")
+    ready.add_argument("--official", type=Path, help="SHA-256 hashes of texts to refuse")
+    ready.add_argument("--seed", type=int, default=1)
+    ready.add_argument("--size", type=positive, default=10, help="items in each packet")
+    shown = steps.add_parser("report", help="join the answers and compare the systems")
+    shown.add_argument("--verdicts", type=Path, help="JSON: system, detector, item, true or false")
+    shown.add_argument("--targets", type=Path, help="JSON: measure and desired value")
+    shown.add_argument("--output", required=True, type=Path, help="new file for the report")
+    for command in (ready, shown):
+        command.add_argument("--items", required=True, type=Path)
+        command.add_argument("--run", required=True, type=Path, help="folder of this evaluation")
     args = parser.parse_args()
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
     actions = {"rewrite": rewrite, "guard": guard, "serve": serve}
     try:
+        if args.command == "eval":
+            return {"prepare": eval_prepare, "report": eval_report}[args.step](args)
         if args.command in actions:
             return actions[args.command](args)
         if args.command == "pilot-intake":
