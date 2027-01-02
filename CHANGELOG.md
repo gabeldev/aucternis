@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Add `aucternis rewrite`: local rewriting that keeps the original when no version is safe.
+- Add `aucternis guard`: compare numbers, dates, names, quotations, negation, attribution and
+  certainty between a draft and its rewrite.
+- Discard rewrites full of words that do not exist, a common fault of small quantized models.
+- Add `aucternis serve`: the same functions as a local HTTP API.
+- Add agreement and verifier scoring against independent human labels.
+
 ## 0.1.0
 
 - Add provenance and split auditing for editorial JSONL corpora.

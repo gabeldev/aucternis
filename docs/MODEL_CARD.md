@@ -12,6 +12,14 @@ Portuguese and English drafts. Review changes to attribution, uncertainty,
 negation and register before relying on an edit. The tools cannot verify
 claims against external facts or establish who wrote a text.
 
+## Limits of the rewrite check
+
+`aucternis guard` compares surface facts: numbers, dates, names, quotations, negation,
+attribution and certainty. It does not understand meaning. In our review of rewritten texts,
+many changes that a reader considered errors, such as a planned action stated as done or a
+changed role, passed these rules. Names that open a sentence are not checked. A `clear` status means that the rules found nothing. Have a
+person compare both texts when facts matter.
+
 ## Reporting a result
 
 Record the model and tokenizer revisions, precision, decoding settings,
