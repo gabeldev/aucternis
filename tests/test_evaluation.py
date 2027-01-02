@@ -28,8 +28,10 @@ from aucternis.evaluation import (
     open_sealed,
     packets,
     quality,
+    quoted,
     reject_official,
     seal,
+    sign_flip,
     summary,
 )
 
@@ -99,11 +101,32 @@ def test_judging_is_blind_and_complete():
         collect(answers[1:], key)
     with pytest.raises(ValueError, match="twice"):
         collect([*answers, answers[0]], key)
+    for wrong in ({"extra": 1}, {"evidence": None}):
+        with pytest.raises(ValueError, match="format"):
+            collect([{**answers[0], **wrong}, *answers[1:]], key)
+    with pytest.raises(ValueError, match="without evidence"):
+        collect([{**answers[0], "grammar_syntax": False}, *answers[1:]], key)
     for wrong in ({"meaning": 6}, {"meaning": True}, {"grammar_syntax": 1}):
         with pytest.raises(ValueError, match="is not"):
             collect([{**answers[0], **wrong}, *answers[1:]], key)
     with pytest.raises(ValueError, match="every item"):
         packets(ITEMS, {"open": {"en0": "x"}}, seed=1)
+    with pytest.raises(ValueError, match="not text"):
+        packets(ITEMS[:1], {"open": {"en0": {"model": "open", "text": "x"}}}, seed=1)
+    swapped = {"open": outputs["ultra"], "ultra": {**outputs["open"], "en0": "Another"}}
+    assert set(packets(ITEMS, swapped, seed=3)[1]).isdisjoint(key)
+
+
+def test_evidence_is_looked_up_in_the_rewrite():
+    assert quoted("", "x") and quoted("a “blue”  Door.", 'It is a "blue" door')
+    assert quoted("the cat | sat", "The cat then sat.") and not quoted("dog", "The cat sat.")
+
+
+def test_verdicts_are_true_false_or_missing():
+    with pytest.raises(ValueError, match="true, false or null"):
+        Result("a", {}, {"pangram": {"en0": 2}})
+    with pytest.raises(ValueError, match="unknown detector"):
+        Result("a", {}, {"other": {}})
 
 
 def test_the_final_set_opens_once_with_the_sealed_configurations(tmp_path):
@@ -114,15 +137,29 @@ def test_the_final_set_opens_once_with_the_sealed_configurations(tmp_path):
     seal(path, ITEMS, [a, b], "Fewer factual failures, exact McNemar below .05")
     with pytest.raises(FileExistsError):
         seal(path, ITEMS, [a, b], "another rule")
-    with pytest.raises(ValueError, match="not the sealed ones"):
-        open_sealed(path, ITEMS, [a, freeze("ultra", {"samples": 12}, [model])])
+    files = {"open": [model], "ultra": [model]}
+    for configs in ([a, freeze("ultra", {"samples": 12}, [model])], [a, b, a]):
+        with pytest.raises(ValueError, match="not the sealed ones"):
+            open_sealed(path, ITEMS, configs, files)
     with pytest.raises(ValueError, match="edited"):
-        open_sealed(path, ITEMS, [a, {**b, "settings": {"samples": 12}}])
+        open_sealed(path, ITEMS, [a, {**b, "settings": {"samples": 12}}], files)
     with pytest.raises(ValueError, match="texts"):
-        open_sealed(path, ITEMS[1:], [a, b])
-    assert open_sealed(path, ITEMS, [a, b])["opened"]
-    with pytest.raises(ValueError, match="already opened"):
+        open_sealed(path, ITEMS[1:], [a, b], files)
+    with pytest.raises(ValueError, match="give the files"):
         open_sealed(path, ITEMS, [a, b])
+    model.write_bytes(b"two")
+    with pytest.raises(ValueError, match="not the frozen file"):
+        open_sealed(path, ITEMS, [a, b], files)
+    model.write_bytes(b"one")
+    sealed = path.read_text("utf-8")
+    path.write_text(sealed.replace("Fewer", "More"), "utf-8")
+    with pytest.raises(ValueError, match="seal was edited"):
+        open_sealed(path, ITEMS, [a, b], files)
+    path.write_text(sealed, "utf-8")
+    assert open_sealed(path, ITEMS, [a, b], files)["opened"]
+    path.write_text(sealed, "utf-8")  # putting the seal back does not open it again
+    with pytest.raises(ValueError, match="already opened"):
+        open_sealed(path, ITEMS, [a, b], files)
     model.write_bytes(b"two")
     assert freeze("open", {"samples": 4}, [model])["fingerprint"] != a["fingerprint"]
 
@@ -144,9 +181,17 @@ def test_comparison_reports_support_and_not_a_winner():
     better = compare(result("a", 80.0), result("b", 0.0, human=False), ITEMS)
     assert better["quality"]["supported"] and better["quality"]["low"] == 80
     assert better["checks"]["factual_consistency"]["only_a"] == 12
-    assert better["detectors"]["pangram"]["supported"]
+    apart = [Item(i.id, i.language, i.source, i.id) for i in ITEMS]
+    assert compare(result("a", 80.0), result("b", 0.0, human=False), apart)[
+        "detectors"]["pangram"]["supported"]
     assert "winner" not in str(better)
+    assert better["texts"] == 12 and better["groups"] == 6
+    # Two languages of one text are one observation, so 12 agreeing texts are 6 signs.
+    assert better["checks"]["factual_consistency"]["p"] == 2 / 2**6
+    alone = compare(result("a", 80.0), result("b", 0.0), ITEMS[:1])
+    assert alone["quality"]["p"] == 1 and not alone["quality"]["supported"]
     assert mcnemar(5, 0) == 0.0625
+    assert sign_flip([1, 1, 1, -1, 1, 0]) == pytest.approx(mcnemar(4, 1))
     assert holm({"x": 0.01, "y": 0.04, "z": 0.03}) == pytest.approx(
         {"x": 0.03, "z": 0.06, "y": 0.06})
 
@@ -197,6 +242,11 @@ def test_command_line_goes_from_outputs_to_a_report(tmp_path, monkeypatch, capsy
         (place / "answers" / "all.json").write_text(json.dumps({"items": [
             {"id": code, **GOOD, "meaning": 5 if system == "ultra" else 3, "evidence": ""}
             for code, (system, _) in key.items()]}), encoding="utf-8")
+    packet = folder / "judge-1" / "packet-001.txt"
+    text = packet.read_text("utf-8")
+    packet.write_text(text + " ", "utf-8")
+    assert run(*finish) == 1 and "edited" in capsys.readouterr().err
+    packet.write_text(text, "utf-8")
     assert run(*finish) == 0
     made = json.loads(report.read_text("utf-8"))
     assert [row["system"] for row in made["systems"]] == ["open", "ultra"]

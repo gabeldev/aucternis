@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+import secrets
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -49,13 +50,18 @@ Grades from 1 (very poor) to 5 (excellent):
 - stance_preservation: the position, intention and degree of certainty of the source are kept.
 
 Checks, true or false:
-- factual_consistency: every name, number, claim and relation that appears matches the source.
-- grammar_syntax: the rewrite has no grammatical error and its sentences are well formed.
-- hallucination_free: nothing was added that the source does not state or imply.
+- factual_consistency: true when there is no critical change to a fact of the source.
+  Critical means a reader would now believe something different about a name, a number, a date,
+  a claim or a relation. A difference of nuance that misleads nobody is not critical.
+- grammar_syntax: true with at most 0.50 introduced errors per 100 words of the rewrite.
+  Count the errors, divide by the words, multiply by 100 and round to two decimals. An error
+  already in the source is not introduced.
+- hallucination_free: true when nothing was added that the source does not state or imply.
 
-For each failed check, quote the exact words of the rewrite in 'evidence'. Otherwise leave it
-empty. An omission lowers completeness and is not a factual inconsistency by itself. Informal
-wording is not a grammatical error. Answer for every item."""
+When a check fails, copy into 'evidence' the exact words of the rewrite that show it, without
+comment. For several passages, put ' | ' between them. Otherwise leave it empty.
+An omission lowers completeness and is not a factual inconsistency by itself. Informal wording is
+not a grammatical error. Answer for every item."""
 
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["items"], "properties": {
     "items": {"type": "array", "items": {
@@ -118,12 +124,17 @@ def freeze(name: str, settings: dict, files: Sequence[Path] = ()) -> dict:
     return {**body, "fingerprint": fingerprint(body)}
 
 
-def verify_frozen(config: dict, files: Sequence[Path] = ()) -> None:
+def verify_frozen(config: dict, files: Sequence[Path] | None = None) -> None:
+    """Check a configuration and, when `files` is given, every file it was frozen with."""
     body = {key: config[key] for key in ("name", "settings", "files")}
     if fingerprint(body) != config["fingerprint"]:
         raise ValueError("the frozen configuration was edited")
+    if files is None:
+        return
+    if sorted(path.name for path in files) != sorted(config["files"]):
+        raise ValueError(f"give the files frozen with {config['name']}: {sorted(config['files'])}")
     for path in files:
-        if config["files"].get(path.name) != file_hash(path):
+        if config["files"][path.name] != file_hash(path):
             raise ValueError(f"{path.name} is not the frozen file")
 
 
@@ -135,7 +146,8 @@ def seal(path: Path, items: Sequence[Item], configs: Sequence[dict], criteria: s
         verify_frozen(config)
     record = {"methodology": METHODOLOGY, "items": fingerprint([vars(i) for i in items]),
               "configs": {c["name"]: c["fingerprint"] for c in configs},
-              "criteria": criteria, "sealed": _now(), "opened": None}
+              "criteria": criteria, "sealed": _now()}
+    record["fingerprint"] = fingerprint(record)
     if len(record["configs"]) != len(configs):
         raise ValueError("two configurations have the same name")
     with path.open("x", encoding="utf-8") as handle:
@@ -143,20 +155,34 @@ def seal(path: Path, items: Sequence[Item], configs: Sequence[dict], criteria: s
     return record
 
 
-def open_sealed(path: Path, items: Sequence[Item], configs: Sequence[dict]) -> dict:
-    """Allow one run of the sealed set, with exactly the configurations fixed beforehand."""
+def open_sealed(path: Path, items: Sequence[Item], configs: Sequence[dict],
+                files: dict[str, Sequence[Path]] | None = None) -> dict:
+    """Allow one run of the sealed set, with exactly the configurations fixed beforehand.
+
+    `files` maps a configuration to the files it was frozen with. The opening is kept in a file
+    of its own beside the seal. This stops mistakes, not a person set on deleting both: note the
+    fingerprint of the seal somewhere else when others must rely on it.
+    """
     record = json.loads(path.read_text(encoding="utf-8"))
-    if record["opened"]:
-        raise ValueError(f"this final set was already opened on {record['opened']}")
+    if record.pop("fingerprint", None) != fingerprint(record):
+        raise ValueError("the seal was edited")
+    mark = path.with_name(path.name + ".opened")
+    if mark.exists():
+        raise ValueError(f"this final set was already opened on {mark.read_text('utf-8')}")
     if record["items"] != fingerprint([vars(i) for i in items]):
         raise ValueError("the texts are not the sealed ones")
     for config in configs:
-        verify_frozen(config)
-    if record["configs"] != {c["name"]: c["fingerprint"] for c in configs}:
+        verify_frozen(config, (files or {}).get(config["name"], ()))
+    given = sorted([c["name"], c["fingerprint"]] for c in configs)
+    if given != sorted(map(list, record["configs"].items())):
         raise ValueError("the configurations are not the sealed ones")
-    record["opened"] = _now()
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
-    return record
+    opened = _now()
+    try:
+        with mark.open("x", encoding="utf-8") as handle:
+            handle.write(opened)
+    except FileExistsError:
+        raise ValueError("this final set was already opened") from None
+    return {**record, "opened": opened}
 
 
 def _now() -> str:
@@ -171,13 +197,17 @@ def packets(items: Sequence[Item], outputs: dict[str, dict[str, str]], seed: int
     """Return prompts for one judge and the key that links opaque ids to systems.
 
     `outputs` maps a system to its rewrites by item. Call it once per judge with another seed.
+    Order and ids depend on the seed and on every text, so answers never fit another run. Whoever
+    knows the seed can undo the blinding: keep it away from the judges.
     """
     rows = []
     for system, made in outputs.items():
         if set(made) != {i.id for i in items}:
             raise ValueError(f"{system} does not have one output for every item")
+        if not all(isinstance(text, str) and text.strip() for text in made.values()):
+            raise ValueError(f"{system} has an output that is empty or is not text")
         rows += [(system, item, made[item.id]) for item in items]
-    rng = random.Random(seed)
+    rng = random.Random(fingerprint([seed, [vars(i) for i in items], outputs]))
     rng.shuffle(rows)
     key, blocks = {}, []
     for system, item, text in rows:
@@ -199,17 +229,28 @@ def collect(answers: Iterable[dict], key: dict[str, list[str]]) -> dict[str, dic
         system, item = key[row["id"]]
         if item in made[system]:
             raise ValueError(f"item {row['id']} was graded twice")
+        if set(row) != {"id", "evidence", *QUALITY} or not isinstance(row["evidence"], str):
+            raise ValueError(f"item {row['id']} is not in the requested format")
         for name in SCALES:
             if type(row.get(name)) is not int or not 1 <= row[name] <= 5:
                 raise ValueError(f"{name} of item {row['id']} is not a grade from 1 to 5")
         for name in CHECKS:
             if type(row.get(name)) is not bool:
                 raise ValueError(f"{name} of item {row['id']} is not true or false")
-        made[system][item] = {name: row[name] for name in QUALITY}
+        if not all(row[name] for name in CHECKS) and not row["evidence"].strip():
+            raise ValueError(f"item {row['id']} failed a check without evidence")
+        made[system][item] = {name: row[name] for name in (*QUALITY, "evidence")}
     missing = len(key) - sum(map(len, made.values()))
     if missing:
         raise ValueError(f"{missing} items were not graded")
     return dict(made)
+
+
+def quoted(evidence: str, rewrite: str) -> bool:
+    """Tell whether each passage offered as evidence is really in the rewrite."""
+    def plain(text: str) -> str:
+        return " ".join(text.translate(str.maketrans("“”‘’", "\"\"''")).casefold().split())
+    return all(plain(part).strip(" \"'.,;") in plain(rewrite) for part in evidence.split(" | "))
 
 
 # --- Scores ----------------------------------------------------------------------------------
@@ -253,11 +294,20 @@ class Result:
     name: str
     grades: dict[str, dict[str, float]]  # item, metric, 0 to 100
     verdicts: dict[str, dict[str, bool | None]]  # detector, item, strict human verdict
+    misquoted: int = 0  # failed checks whose evidence is not in the rewrite: read these by hand
+
+    def __post_init__(self) -> None:
+        if set(self.verdicts) - set(DETECTORS):
+            raise ValueError("unknown detector")
+        if any(v is not None and type(v) is not bool
+               for row in self.verdicts.values() for v in row.values()):
+            raise ValueError("a detector verdict is true, false or null")
 
 
 def summary(result: Result, items: Sequence[Item]) -> dict:
     """Report by language. Only the English part has the shape of the official base score."""
-    out = {"system": result.name, "methodology": METHODOLOGY, "official": False, "languages": {}}
+    out = {"system": result.name, "methodology": METHODOLOGY, "official": False,
+           "misquoted_evidence": result.misquoted, "languages": {}}
     for language in sorted({i.language for i in items}):
         ids = [i.id for i in items if i.language == language]
         if set(ids) - set(result.grades):
@@ -298,22 +348,32 @@ def against(report: dict, targets: dict[str, float]) -> dict:
 
 
 def prepare(folder: Path, items: Sequence[Item], outputs: dict[str, dict[str, str]],
-            seed: int = 1, size: int = 10) -> int:
+            seed: int | None = None, size: int = 10) -> int:
     """Write blind packets for three judges. The keys stay in `coordinator`."""
+    seed = secrets.randbits(64) if seed is None else seed
+    made = [packets(items, outputs, seed * 1000 + judge, size) for judge in range(1, JUDGES + 1)]
     folder.mkdir(parents=True)
     (folder / "coordinator").mkdir()
-    for judge in range(1, JUDGES + 1):
-        prompts, key = packets(items, outputs, seed * 1000 + judge, size)
+    for judge, (prompts, key) in enumerate(made, 1):
         place = folder / f"judge-{judge}"
         (place / "answers").mkdir(parents=True)
         for number, prompt in enumerate(prompts, 1):
             (place / f"packet-{number:03}.txt").write_text(prompt, encoding="utf-8")
         (folder / "coordinator" / f"key-{judge}.json").write_text(json.dumps(key), "utf-8")
-    (folder / "coordinator" / "run.json").write_text(json.dumps({
-        "methodology": METHODOLOGY, "items": fingerprint([vars(i) for i in items]),
-        "outputs": {name: fingerprint(made) for name, made in outputs.items()}}), "utf-8")
     (folder / "schema.json").write_text(json.dumps(SCHEMA, indent=1), encoding="utf-8")
-    return len(prompts)
+    (folder / "coordinator" / "outputs.json").write_text(
+        json.dumps(outputs, ensure_ascii=False), "utf-8")
+    (folder / "coordinator" / "run.json").write_text(json.dumps({
+        "methodology": METHODOLOGY, "seed": seed, "items": fingerprint([vars(i) for i in items]),
+        "files": _run_files(folder)}, indent=1), "utf-8")
+    return len(made[0][0])
+
+
+def _run_files(folder: Path) -> dict[str, str]:
+    """Hash what the judges read and the keys that decode their answers."""
+    paths = [*folder.glob("judge-*/packet-*.txt"), *folder.glob("coordinator/key-*.json"),
+             folder / "coordinator" / "outputs.json", folder / "schema.json"]
+    return {path.relative_to(folder).as_posix(): file_hash(path) for path in sorted(paths)}
 
 
 def read_run(folder: Path, items: Sequence[Item],
@@ -322,6 +382,9 @@ def read_run(folder: Path, items: Sequence[Item],
     record = json.loads((folder / "coordinator" / "run.json").read_text(encoding="utf-8"))
     if record["items"] != fingerprint([vars(i) for i in items]):
         raise ValueError("the texts are not the ones that were judged")
+    if record["files"] != _run_files(folder):
+        raise ValueError("a packet or a key of this run was edited")
+    outputs = json.loads((folder / "coordinator" / "outputs.json").read_text(encoding="utf-8"))
     reports = []
     for judge in range(1, JUDGES + 1):
         key = json.loads((folder / "coordinator" / f"key-{judge}.json").read_text("utf-8"))
@@ -330,8 +393,12 @@ def read_run(folder: Path, items: Sequence[Item],
         reports.append(collect(rows, key))
     if set(verdicts) - set(reports[0]):
         raise ValueError("detector verdicts name a system that was not judged")
+    if any(set(rows) - {i.id for i in items} for d in verdicts.values() for rows in d.values()):
+        raise ValueError("detector verdicts name a text that was not judged")
     return [Result(name, {i.id: grade([r[name][i.id] for r in reports]) for i in items},
-                   verdicts.get(name, {})) for name in sorted(reports[0])]
+                   verdicts.get(name, {}),
+                   sum(not quoted(r[name][i.id]["evidence"], outputs[name][i.id])
+                       for r in reports for i in items)) for name in sorted(reports[0])]
 
 
 # --- Comparison ------------------------------------------------------------------------------
@@ -343,6 +410,22 @@ def mcnemar(only_a: int, only_b: int) -> float:
     if not n:
         return 1.0
     return min(1.0, 2 * sum(comb(n, k) for k in range(min(only_a, only_b) + 1)) / 2**n)
+
+
+def sign_flip(groups: Sequence[float]) -> float:
+    """Exact two-sided test on independent groups: how often random signs reach this total.
+
+    With one text in each group and votes as values, this is the exact McNemar test.
+    """
+    values = [round(abs(x), 6) for x in groups if x]
+    total, reach = abs(sum(groups)), {0.0: 1}
+    for value in values:
+        following: dict[float, int] = defaultdict(int)
+        for at, ways in reach.items():
+            following[round(at + value, 6)] += ways
+            following[round(at - value, 6)] += ways
+        reach = following
+    return sum(n for at, n in reach.items() if abs(at) >= total - 1e-6) / 2**len(values)
 
 
 def paired_interval(differences: dict[str, list[float]], rounds: int = 4000,
@@ -369,7 +452,8 @@ def holm(values: dict[str, float]) -> dict[str, float]:
 def compare(a: Result, b: Result, items: Sequence[Item]) -> dict:
     """Compare two systems on the same texts. Positive differences favour `a`.
 
-    The answer says which differences these texts support. It never names a winner.
+    Texts that share a group count as one observation in every test. The answer says which
+    differences these texts support. It never names a winner.
     """
     ids = {i.id for i in items}
     if ids - set(a.grades) or ids - set(b.grades):
@@ -382,17 +466,21 @@ def compare(a: Result, b: Result, items: Sequence[Item]) -> dict:
         return made
 
     def interval(value) -> dict:
-        mean, low, high = paired_interval(by_group(value))
-        return {"difference": mean, "low": low, "high": high, "supported": low > 0 or high < 0}
+        groups = by_group(value)
+        mean, low, high = paired_interval(groups)
+        return {"difference": mean, "low": low, "high": high,
+                "p": sign_flip([sum(g) for g in groups.values()])}
 
     def votes(left, right) -> dict:
         both = [(left[i], right[i]) for i in ids
                 if left.get(i) is not None and right.get(i) is not None]
         only_a, only_b = sum(x and not y for x, y in both), sum(y and not x for x, y in both)
+        groups = by_group(lambda i: 0 if left.get(i) is None or right.get(i) is None
+                          else left[i] - right[i])
         return {"pairs": len(both), "only_a": only_a, "only_b": only_b,
-                "p": mcnemar(only_a, only_b)}
+                "p": sign_flip([sum(g) for g in groups.values()])}
 
-    out = {"a": a.name, "b": b.name, "texts": len(ids),
+    out = {"a": a.name, "b": b.name, "texts": len(ids), "groups": len({i.group for i in items}),
            "quality": interval(lambda i: quality(a.grades[i]) - quality(b.grades[i])),
            "scales": {m: interval(lambda i, m=m: a.grades[i][m] - b.grades[i][m])
                       for m in SCALES},
@@ -400,10 +488,14 @@ def compare(a: Result, b: Result, items: Sequence[Item]) -> dict:
                                {i: b.grades[i][m] > 0 for i in ids}) for m in CHECKS},
            "detectors": {d: votes(a.verdicts[d], b.verdicts[d])
                          for d in a.verdicts.keys() & b.verdicts.keys()}}
-    for part in ("checks", "detectors"):
+    row = out["quality"]
+    row["supported"] = row["p"] < 0.05 and (row["low"] > 0 or row["high"] < 0)
+    for part in ("scales", "checks", "detectors"):
         adjusted = holm({name: row["p"] for name, row in out[part].items()})
         for name, row in out[part].items():
-            row["adjusted_p"], row["supported"] = adjusted[name], adjusted[name] < 0.05
+            row["adjusted_p"] = adjusted[name]
+            crosses = "low" in row and row["low"] <= 0 <= row["high"]
+            row["supported"] = adjusted[name] < 0.05 and not crosses
     return out
 
 

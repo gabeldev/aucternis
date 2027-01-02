@@ -179,7 +179,7 @@ def main() -> int:
     ready.add_argument("--system", required=True, action="append", metavar="NAME=FILE",
                        help="JSON object with one rewrite per item id; repeat for each system")
     ready.add_argument("--official", type=Path, help="SHA-256 hashes of texts to refuse")
-    ready.add_argument("--seed", type=int, default=1)
+    ready.add_argument("--seed", type=int, help="random by default; keep it from the judges")
     ready.add_argument("--size", type=positive, default=10, help="items in each packet")
     shown = steps.add_parser("report", help="join the answers and compare the systems")
     shown.add_argument("--verdicts", type=Path, help="JSON: system, detector, item, true or false")

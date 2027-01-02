@@ -97,19 +97,25 @@ aucternis eval prepare --items items.json --system first=first.json --system sec
 
 Give each judge only the packets of one `judge-N` folder. Save the answers,
 in the form of `schema.json`, inside its `answers` folder. Keep `coordinator`
-private until every answer is in.
+private until every answer is in: it holds the keys and the random seed. The
+report refuses a run whose packets or keys were edited, and answers from
+another run.
 
 ```sh
 aucternis eval report --items items.json --run private/eval-1 --output private/eval-1.json
 ```
 
 The report has each language apart, paired differences with 95% intervals
-and exact tests corrected for the number of measures. It states which
+and exact tests corrected for the number of measures. Texts that share a
+`group` count as one observation. It also counts failed checks whose quoted
+evidence is not in the rewrite, which deserve a human look. It states which
 differences the texts support and names no winner. Add `--verdicts` for
 detector readings and `--targets` for a JSON object of desired values. Targets
 are shown beside the results and change no score.
 
 For a final set, `aucternis.evaluation` also offers `freeze`, `seal` and
 `open_sealed`. They fix texts, configurations and the decision rule before any
-output exists, and allow the set to be opened once. Pass `--official` with a
+output exists, and allow the set to be opened once, with the same files. They
+prevent mistakes, not a deliberate restart: keep the fingerprint of the seal
+elsewhere when others must rely on it. Pass `--official` with a
 list of SHA-256 hashes to refuse texts of a public benchmark.
